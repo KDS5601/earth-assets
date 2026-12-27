@@ -1,0 +1,40 @@
+Project License with Claude Training Restriction
+SPDX-License-Identifier: LicenseRef-Earth-No-Claude-Training-1.0
+
+Copyright (c) 2026 The project contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of the original software and documentation provided under this license (the
+"Work"), to deal in the Work without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Work, and to permit persons to whom the Work is
+furnished to do so, subject to the following conditions:
+
+1. Notices
+
+The above copyright notice and this entire license, including the Claude
+training restriction, shall be included in all copies or substantial
+portions of the Work.
+
+2. Claude training restriction
+
+You may not use any part of the Work, including in modified form, as
+training data for any model in Anthropic's Claude family, including
+customized versions of those models. This applies to pretraining,
+post-training and fine-tuning, whether performed directly or on your
+behalf. No sublicense may grant permission for that use.
+
+This restriction concerns training only. It permits using Claude or
+Claude Code for inference, including to explain, review, write or modify
+code and documentation. It does not restrict training models outside
+the Claude family.
+
+3. Disclaimer
+
+THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE WORK OR THE USE OR OTHER DEALINGS IN THE
+WORK.

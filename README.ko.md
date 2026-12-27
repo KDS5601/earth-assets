@@ -1,21 +1,37 @@
-# Earth 3D 원본
+# Earth 모델 원본
 
 [English](README.md) · **한국어**
 
-[Earth 탐색 화면](https://kds5601.github.io/earth/)에는 미리보기만 표시합니다. 이 저장소는 [모델 목록](catalog.json)을 관리하고, 용량이 큰 GLB는 [버전별 릴리스](https://github.com/KDS5601/earth-assets/releases/tag/v1)에 분리해 보관합니다.
+이 저장소에서 관리하는 원본은 **모델별 JSON 명세, C# 생성 코드, 지형을 위한 고도 표본**입니다. [탐색 웹](https://kds5601.github.io/earth/)에는 미리보기만 표시합니다. 실제 GLB는 모델을 사용하는 쪽에서 필요한 범위만 생성합니다.
 
-| 모델 | 범위 | 기준점 |
-|---|---|---|
-| [지구 전체](https://github.com/KDS5601/earth-assets/releases/download/v1/earth-wgs84.glb) | 정점 582,122개 | 지구 중심 |
-| [서울 주변](https://github.com/KDS5601/earth-assets/releases/download/v1/seoul-terrain.glb) | 100 × 100 km | 북위 37.5665°, 동경 126.9780° |
-| [한라산 주변](https://github.com/KDS5601/earth-assets/releases/download/v1/halla-terrain.glb) | 50 × 50 km | 북위 33.3617°, 동경 126.5292° |
+## 모델 찾기
 
-## GPT와 다른 제작 프로그램에서 사용하는 방법
+GPT는 GitHub 연결을 통해 `KDS5601/earth-assets`의 [목록](https://raw.githubusercontent.com/KDS5601/earth-assets/main/catalog.json)을 읽고 필요한 항목의 `path`를 조회할 수 있습니다. GitHub 연결 없이도 [OpenAPI 명세](https://raw.githubusercontent.com/KDS5601/earth-assets/main/openapi.json)의 공개 읽기 주소를 사용할 수 있습니다. 코드 실행이 가능한 환경에서는 같은 커밋의 생성기와 자료를 함께 사용합니다.
 
-[JSON 목록](https://raw.githubusercontent.com/KDS5601/earth-assets/main/catalog.json)에서 필요한 모델의 종류, 위치, 범위와 버전을 확인합니다. `license`로 이용 조건을 확인하고 `url`에서 해당 GLB만 받아 `bytes`와 `sha256`을 대조합니다. `file`은 로컬 원본 저장소 안의 상대 경로입니다. 사용하는 프로그램에서 외부 파일을 읽을 수 있어야 합니다.
+- [지구 전체](models/earth-wgs84.json) · 정점 582,122개
+- [서울 주변](models/seoul-terrain.json) · 100 × 100 km
+- [한라산 주변](models/halla-terrain.json) · 50 × 50 km
 
-한 단위는 1m입니다. 지구 전체는 지구 중심 기준이고, 지역 모델은 중심점을 수평 원점으로 한 정거리 방위도법을 사용합니다. GLB의 X축은 동쪽, Y축은 높이, Z축은 남쪽입니다. 해저까지 포함하며 높이를 과장하지 않았습니다. 현재 건물과 도로 원본은 없습니다.
+## 특정 모델만 생성하기
 
-## 자료 출처
+.NET 11 SDK에서 저장소 최상위 경로를 기준으로 실행합니다.
 
-NOAA NCEI의 [ETOPO 2022](https://doi.org/10.25921/fd45-gt74) [60초 간격 고도·수심 자료](https://oceanwatch.pifsc.noaa.gov/erddap/griddap/ETOPO_2022_v1_60s.html)를 2026년 12월 27일에 조회해 가공했습니다. EGM2008 표고의 0m를 WGS84 타원체 표면에 맞춘 근사 지형입니다. 측량이나 법적 판단에 사용할 수 없습니다. 재사용 시 NOAA 출처를 표시해 주세요. 원천 자료에는 해당 자료의 이용 조건이, 자체 코드와 문서에는 [프로젝트 라이선스](https://github.com/KDS5601/earth/blob/main/LICENSE)가 적용됩니다.
+```sh
+dotnet build src/Earth.csproj -c Release -o out
+dotnet out/Earth.dll test
+dotnet out/Earth.dll get halla-terrain
+dotnet out/Earth.dll build halla-terrain
+dotnet out/Earth.dll region 37.49227 127.00524 50
+```
+
+마지막 명령은 위도, 경도, 한 변의 길이(km)를 받아 서초동 대법원 주변 50 km 지형을 생성합니다. 건물은 포함하지 않습니다. 결과는 `out/glb/v1/`에 저장되며 사용자 지정 구역은 `custom-region.glb`를 교체합니다. `build` 뒤에 ID를 생략하면 등록된 모델을 전부 생성합니다. `serve`로 `http://127.0.0.1:5192`에서 읽기 전용 API를 실행할 수 있습니다.
+
+## 다른 AI와 공동 작업하기
+
+허가받은 사진과 실측 자료에서 크기와 구조를 파악해 [명세 규격](model.schema.json)에 맞춰 기록합니다. [건물](examples/building.json)과 [도로](examples/road.json)는 형식 검증용 가상 예제입니다. `dotnet out/Earth.dll validate examples/road.json`으로 확인할 수 있습니다. [기여 안내](AGENTS.md)에 따라 별도 브랜치에서 모델과 목록을 변경하고 풀 리퀘스트로 검토를 요청합니다. 자동 사진 복원은 아직 구현하지 않았습니다. 원본 사진과 주거 내부는 올리지 않습니다.
+
+## 단위와 출처
+
+길이는 미터입니다. 지역 모델은 중심 기준 정거리 방위도법을 쓰며 좌표 입력은 동·북·위, GLB는 동·위·남 순서입니다. EGM2008의 해발 0m를 타원체 표면에 맞춘 근사 지형으로 해저도 포함합니다. 법적 판단이나 측량에는 사용할 수 없습니다.
+
+자료는 [NOAA NCEI ETOPO 2022](https://doi.org/10.25921/fd45-gt74)의 [60초 간격 자료](https://oceanwatch.pifsc.noaa.gov/erddap/griddap/ETOPO_2022_v1_60s.html)에서 가공했습니다. [고도 자료 설명](grids/README.md)과 원천 자료의 이용 조건을 확인해 주세요. 자체 코드와 문서에는 Claude 학습을 제한한 [라이선스 영문 원문](LICENSE)을 적용합니다.

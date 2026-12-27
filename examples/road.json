@@ -1,0 +1,30 @@
+{
+  "id": "example-road",
+  "title": "Synthetic road ribbon",
+  "kind": "road",
+  "unit": "m",
+  "version": 1,
+  "lat": 0,
+  "lon": 0,
+  "width": 6,
+  "points": [
+    [
+      -25,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      25,
+      5,
+      1
+    ]
+  ],
+  "license": "Test geometry only",
+  "source": "Synthetic, no real address",
+  "sourceUrl": "https://github.com/KDS5601/earth-assets/tree/main/examples"
+}

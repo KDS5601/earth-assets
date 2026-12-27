@@ -2,20 +2,38 @@
 
 **English** · [한국어](README.ko.md)
 
-[Earth](https://github.com/KDS5601/earth) publishes editable terrain meshes here. The [explorer](https://kds5601.github.io/earth/) shows previews only. This repository tracks the [catalog](catalog.json), while [release v1](https://github.com/KDS5601/earth-assets/releases/tag/v1) holds the GLB files.
+This repository is the source of truth for Earth models. A model consists of a versioned JSON recipe, a C# generator and, for terrain, compact elevation samples. Applications can read the code, generate a GLB locally and use their own rendering or import pipeline. The separate [Earth website](https://kds5601.github.io/earth/) only displays previews.
 
-| Model | Extent | Frame |
+## Read a model
+
+Open the [catalog](https://raw.githubusercontent.com/KDS5601/earth-assets/main/catalog.json) and select the entry by ID. Use its `recipe` URL or read its `path` through a GitHub connector. The [OpenAPI description](https://raw.githubusercontent.com/KDS5601/earth-assets/main/openapi.json) covers the read-only JSON endpoints. Use one Git revision for the entire build.
+
+| Model | Source | Extent |
 |---|---|---|
-| [Earth](https://github.com/KDS5601/earth-assets/releases/download/v1/earth-wgs84.glb) | Full planet, 582,122 vertices | Earth center, glTF X/Y/Z = ECEF X/Z/−Y |
-| [Seoul](https://github.com/KDS5601/earth-assets/releases/download/v1/seoul-terrain.glb) | 100 × 100 km | 37.5665° N, 126.9780° E |
-| [Hallasan](https://github.com/KDS5601/earth-assets/releases/download/v1/halla-terrain.glb) | 50 × 50 km | 33.3617° N, 126.5292° E |
+| Earth | [earth-wgs84](models/earth-wgs84.json) | 582,122 vertices, WGS84, glTF X/Y/Z = ECEF X/Z/−Y |
+| Seoul | [seoul-terrain](models/seoul-terrain.json) | 100 × 100 km |
+| Hallasan | [halla-terrain](models/halla-terrain.json) | 50 × 50 km |
 
-## For tools and GPTs
+## Build locally
 
-Read the [machine-readable JSON](https://raw.githubusercontent.com/KDS5601/earth-assets/main/catalog.json). Match `id`, `kind`, `version` or the geographic center and side length. Read each item's `license`, follow its `url` and verify `bytes` and `sha256` before import. The `file` field is a path relative to a local asset store. Tools need network and binary file access. Only terrain and the planet are available in v1.
+Use the .NET 11 SDK and run from the repository root. No map provider or token is needed.
 
-One unit equals one metre. Regional GLBs use a local azimuthal equidistant frame with X east, Y elevation, Z south. The center defines the horizontal origin. Heights include the seafloor and use EGM2008 values with the zero surface approximated by WGS84. Relief has no vertical exaggeration. Vertex colors show elevation. These coarse meshes are for creative work and are unsuitable for surveying or legal use.
+```sh
+dotnet build src/Earth.csproj -c Release -o out
+dotnet out/Earth.dll test
+dotnet out/Earth.dll get halla-terrain
+dotnet out/Earth.dll build halla-terrain
+dotnet out/Earth.dll region 37.49227 127.00524 50
+```
 
-## Source and terms
+The last example builds a square 50 km across. Results go to `out/glb/v1/`. A custom region replaces the previous `custom-region.glb`. Run `build` without an ID to build everything. Run `serve` to serve the same JSON at `http://127.0.0.1:5192`. The server cannot write to Git. Use a branch and pull request to contribute.
 
-Derived from NOAA National Centers for Environmental Information, 2022, [ETOPO 2022](https://doi.org/10.25921/fd45-gt74), via the [60 arc-second Ice Surface dataset](https://oceanwatch.pifsc.noaa.gov/erddap/griddap/ETOPO_2022_v1_60s.html), accessed December 27, 2026. Credit NOAA when reusing these models. The source data have their own reuse terms. The [project license](https://github.com/KDS5601/earth/blob/main/LICENSE) covers original project code and documentation.
+## Contributing from photos and observations
+
+Read [AGENTS.md](AGENTS.md) and the [schema](model.schema.json). Convert authorized evidence into dimensions and local coordinates. The [building](examples/building.json) and [road](examples/road.json) examples are synthetic fixtures only. They illustrate how to describe box volumes and a ribbon along a centerline. To test one, run `dotnet out/Earth.dll validate examples/road.json`. Automated photogrammetry is outside this version. Do not publish raw photos or home interiors.
+
+## Scale, accuracy and reuse
+
+All lengths are in metres. Regional models use a local WGS84 azimuthal equidistant projection. Input parts use [east, north, up], output GLBs use [east, up, south]. EGM2008 zero is approximated by the ellipsoid. Elevation includes the seafloor. These are coarse backgrounds, unsuitable for surveying or legal use.
+
+Data from NOAA NCEI, 2022, [ETOPO 2022](https://doi.org/10.25921/fd45-gt74), [60 arc-second Ice Surface source and terms](https://oceanwatch.pifsc.noaa.gov/erddap/griddap/ETOPO_2022_v1_60s.html), accessed December 27, 2026. See [grid notes](grids/README.md). The [custom license](LICENSE) applies to the original code and documentation and restricts using them to train Claude. Each dataset retains its own terms.

@@ -1,0 +1,28 @@
+{
+  "id": "example-building",
+  "title": "Synthetic exterior block",
+  "kind": "building",
+  "unit": "m",
+  "version": 1,
+  "scope": "exterior",
+  "lat": 0,
+  "lon": 0,
+  "parts": [
+    {
+      "center": [
+        0,
+        0,
+        4
+      ],
+      "size": [
+        10,
+        12,
+        8
+      ],
+      "yaw": 0
+    }
+  ],
+  "license": "Test geometry only",
+  "source": "Synthetic, no real address",
+  "sourceUrl": "https://github.com/KDS5601/earth-assets/tree/main/examples"
+}

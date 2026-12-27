@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "id": "seoul-terrain",
+  "kind": "terrain",
+  "title": "서울 주변 지형",
+  "title_en": "Seoul",
+  "unit": "m",
+  "lat": 37.5665,
+  "lon": 126.978,
+  "km": 100,
+  "source": "NOAA NCEI ETOPO 2022 (Ice Surface, 60 arc seconds)",
+  "sourceUrl": "https://doi.org/10.25921/fd45-gt74",
+  "license": "NOAA ETOPO 2022, free use and redistribution. Not for legal use."
+}

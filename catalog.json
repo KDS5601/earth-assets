@@ -1,82 +1,57 @@
 {
+  "version": 1,
+  "source": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/",
+  "code": "https://github.com/KDS5601/earth-assets",
+  "modelSchema": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/model.schema.json",
   "items": [
     {
+      "version": 1,
       "id": "earth-wgs84",
       "kind": "planet",
       "title": "지구 전체",
       "title_en": "Earth",
-      "segments": 1080,
-      "version": "v1",
-      "file": "v1/planet/earth-wgs84.glb",
-      "format": "glb",
-      "units": "metre",
-      "bytes": 34929112,
-      "sha256": "f3383c459ca90ea75bb0de5d34fd8d6cce80cd501fb8bb5b9bd2ddf85c2a5294",
-      "vertices": 582122,
-      "triangles": 1164240,
-      "frame": "ECEF X,Z,-Y",
-      "source": {
-        "name": "NOAA NCEI ETOPO 2022, Ice Surface, 60 arc-second source",
-        "url": "https://doi.org/10.25921/fd45-gt74",
-        "dataset": "https://oceanwatch.pifsc.noaa.gov/erddap/griddap/ETOPO_2022_v1_60s.html",
-        "vertical": "EGM2008 metres; sea level approximated by the WGS84 reference surface"
+      "unit": "m",
+      "recipe": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/models/earth-wgs84.json",
+      "parameters": {
+        "segments": 1080
       },
-      "license": "NOAA ETOPO 2022. Free use and redistribution. Not for legal use.",
-      "url": "https://github.com/KDS5601/earth-assets/releases/download/v1/earth-wgs84.glb"
+      "path": "models/earth-wgs84.json"
     },
     {
+      "version": 1,
       "id": "seoul-terrain",
       "kind": "terrain",
       "title": "서울 주변 지형",
       "title_en": "Seoul",
+      "unit": "m",
       "lat": 37.5665,
       "lon": 126.978,
       "km": 100,
-      "version": "v1",
-      "file": "v1/terrain/seoul-terrain.glb",
-      "format": "glb",
-      "units": "metre",
-      "bytes": 203132,
-      "sha256": "888ddcc3d1a5920691584dc4a3fc0753b9aa51a33484e4300c80d8394e533b70",
-      "vertices": 4225,
-      "triangles": 8192,
-      "frame": "azimuthal equidistant WGS84, X east, Y elevation, Z south",
-      "source": {
-        "name": "NOAA NCEI ETOPO 2022, Ice Surface, 60 arc-second source",
-        "url": "https://doi.org/10.25921/fd45-gt74",
-        "dataset": "https://oceanwatch.pifsc.noaa.gov/erddap/griddap/ETOPO_2022_v1_60s.html",
-        "vertical": "EGM2008 metres; sea level approximated by the WGS84 reference surface"
+      "recipe": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/models/seoul-terrain.json",
+      "parameters": {
+        "lat": 37.5665,
+        "lon": 126.978,
+        "km": 100
       },
-      "license": "NOAA ETOPO 2022. Free use and redistribution. Not for legal use.",
-      "url": "https://github.com/KDS5601/earth-assets/releases/download/v1/seoul-terrain.glb"
+      "path": "models/seoul-terrain.json"
     },
     {
+      "version": 1,
       "id": "halla-terrain",
       "kind": "terrain",
       "title": "한라산 주변 지형",
       "title_en": "Hallasan",
+      "unit": "m",
       "lat": 33.3617,
       "lon": 126.5292,
       "km": 50,
-      "version": "v1",
-      "file": "v1/terrain/halla-terrain.glb",
-      "format": "glb",
-      "units": "metre",
-      "bytes": 53368,
-      "sha256": "3269489bc53695419ca8fad32d0d06dd2cd672828b12c58ef36c7e4ab9baf4b5",
-      "vertices": 1089,
-      "triangles": 2048,
-      "frame": "azimuthal equidistant WGS84, X east, Y elevation, Z south",
-      "source": {
-        "name": "NOAA NCEI ETOPO 2022, Ice Surface, 60 arc-second source",
-        "url": "https://doi.org/10.25921/fd45-gt74",
-        "dataset": "https://oceanwatch.pifsc.noaa.gov/erddap/griddap/ETOPO_2022_v1_60s.html",
-        "vertical": "EGM2008 metres; sea level approximated by the WGS84 reference surface"
+      "recipe": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/models/halla-terrain.json",
+      "parameters": {
+        "lat": 33.3617,
+        "lon": 126.5292,
+        "km": 50
       },
-      "license": "NOAA ETOPO 2022. Free use and redistribution. Not for legal use.",
-      "url": "https://github.com/KDS5601/earth-assets/releases/download/v1/halla-terrain.glb"
+      "path": "models/halla-terrain.json"
     }
-  ],
-  "schemaVersion": 1,
-  "description": "Select by kind, id and version. Use url for published models or file relative to the local catalog. Units are metres. No imagery or private interiors."
+  ]
 }

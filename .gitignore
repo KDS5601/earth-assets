@@ -1,5 +1,15 @@
 /source/
 /v[0-9]*/
+/out/
+/.cache/
+**/bin/
+**/obj/
 *.blend*
 *.glb
 *.tmp
+*.dll
+*.lib
+*.exp
+*.so
+*.dylib
+*.obj
