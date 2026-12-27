@@ -47,7 +47,45 @@ foreach (var p in scene["parts"]!.AsArray())
     p["ellipsoids"] = bodies;
 }
 if (edited != 120) throw new InvalidDataException("Expected 120 lamps.");
-scene["version"] = 2;
+scene["version"] = 3;
+// Public precision is one calendar day. Never infer a time zone from location.
+scene["captures"] = JsonNode.Parse("""
+[
+  {
+    "view": "v1",
+    "imageSize": [
+      6120,
+      8160
+    ],
+    "timeSource": "exif",
+    "sequence": 2,
+    "focalLength35mm": 23,
+    "capturedOn": "2026-09-19"
+  },
+  {
+    "view": "v2",
+    "imageSize": [
+      6120,
+      8160
+    ],
+    "timeSource": "exif",
+    "sequence": 3,
+    "focalLength35mm": 13,
+    "capturedOn": "2026-09-19"
+  },
+  {
+    "view": "v3",
+    "imageSize": [
+      6120,
+      8160
+    ],
+    "timeSource": "exif",
+    "sequence": 1,
+    "focalLength35mm": 23,
+    "capturedOn": "2026-09-19"
+  }
+]
+""");
 scene["source"] = (string)scene["source"]! + " Rounded lanterns re-expressed from the v1 geometry. Brick, wood and stone patterns are procedural estimates. No new photography or measurements.";
 using var output = new StreamWriter(new FileStream(args[1], FileMode.CreateNew, FileAccess.Write)) { NewLine = "\n" };
 var parts = scene["parts"]!.AsArray();

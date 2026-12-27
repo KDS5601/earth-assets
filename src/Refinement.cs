@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 
 // A view token is an opaque reference assigned by the author. Pixels, filenames,
-// EXIF and directions of private cameras are deliberately absent from this contract.
+// raw EXIF, private camera positions and identifiers are excluded.
 static class Refinement
 {
     public static bool IsKey(string? key) => key is not null && Regex.IsMatch(key, @"\A[a-z0-9][a-z0-9-]{0,63}\z");
@@ -30,8 +30,23 @@ static class Refinement
             var rect = item.Rect;
             Require(rect is { Length: 4 } && rect.All(d => d >= 0 && d <= 1) && rect[0] < rect[2] && rect[1] < rect[3],
                 ptr + "/rect", "Use normalized left, top, right, bottom in the upright photo.");
+            if(item.Outline is { } outline)
+            {
+                Require(outline.Length is >=3 and <=2048 && outline.All(x=>x is {Length:2} &&
+                    x[0]>=rect[0] && x[0]<=rect[2] && x[1]>=rect[1] && x[1]<=rect[3]),ptr+"/outline",
+                    "Use normalized [u,v] points inside the observed region.");
+                double area=0;
+                for(int j=0;j<outline.Length;j++){
+                    var a=outline[j]; var b=outline[(j+1)%outline.Length];
+                    area+=a[0]*b[1]-a[1]*b[0];
+                }
+                Require(Math.Abs(area)>1e-12,ptr+"/outline","Give the outline a non-zero area.");
+            }
         }
     }
+
+    static bool SameOutline(double[][]? a,double[][]? b) => a!=null && b!=null &&
+        a.Length==b.Length && a.Zip(b).All(p=>p.First.SequenceEqual(p.Second));
 
     public static void Preserve(Part before, Part after, string path)
     {
@@ -48,7 +63,8 @@ static class Refinement
         Require(before.Color == null || after.Color != null, path + "/color", "Keep the documented color.", "detail_loss");
         foreach (var old in before.Evidence!)
             Require(after.Evidence!.Any(x => x.View == old.View && x.Rect.SequenceEqual(old.Rect) &&
-                    (old.ImageSize == null || x.ImageSize?.SequenceEqual(old.ImageSize) == true)),
+                    (old.ImageSize == null || x.ImageSize?.SequenceEqual(old.ImageSize) == true) &&
+                    (old.Outline==null || SameOutline(old.Outline,x.Outline))),
                 path + "/evidence", "Do not discard or relabel previous observations.", "evidence_conflict");
     }
 
@@ -56,6 +72,7 @@ static class Refinement
     {
         var all = (before.Evidence ?? []).ToDictionary(x => x.View);
         int original = all.Count;
+        bool traced=false;
         foreach (var observation in after.Evidence!)
         {
             if (!all.TryAdd(observation.View, observation))
@@ -64,22 +81,28 @@ static class Refinement
                 Require(previous.Rect.SequenceEqual(observation.Rect) && (previous.ImageSize == null ||
                     observation.ImageSize == null || previous.ImageSize.SequenceEqual(observation.ImageSize)), path + "/evidence",
                     "The same photo token has conflicting regions or dimensions for this part.", "evidence_conflict");
-                if (previous.ImageSize == null) all[observation.View] = observation;
+                Require(previous.Outline==null || observation.Outline==null || SameOutline(previous.Outline,observation.Outline),
+                    path+"/evidence","Different tracing for the same view.","evidence_conflict");
+                traced |= previous.Outline==null && observation.Outline!=null;
+                all[observation.View]=previous with {ImageSize=previous.ImageSize??observation.ImageSize,Outline=previous.Outline??observation.Outline};
             }
         }
         var merged = after with { Evidence = all.Values.ToArray(), Color = after.Color ?? before.Color, Finish = after.Finish ?? before.Finish };
         Preserve(before, merged, path);
-        Require(all.Count > original || after.Detail > before.Detail, path + "/evidence",
+        Require(traced || all.Count > original || after.Detail > before.Detail, path + "/evidence",
             "Supply another view or increase detail for this observation.", "no_new_evidence");
         CheckEvidence(merged, path);
         return merged;
     }
 
-    public static Recipe Apply(JsonElement request, JsonElement? separateModel = null)
+    public static Recipe Apply(JsonElement request, JsonElement? separateModel = null) =>
+        Propose(request, separateModel).Candidate;
+
+    public static Proposal Propose(JsonElement request, JsonElement? separateModel = null)
     {
         Require(request.ValueKind == JsonValueKind.Object, "", "Send a refinement request.");
         foreach (var field in request.EnumerateObject())
-            Require(field.Name is "model" or "modelId" or "baseVersion" or "updates" or "additions",
+            Require(field.Name is "model" or "modelId" or "baseVersion" or "updates" or "additions" or "changes" or "captures" or "confirmations",
                 "/" + field.Name.Replace("~","~0").Replace("/","~1"), "Unexpected refinement field.", "unexpected_field");
         Require(!separateModel.HasValue || !request.TryGetProperty("model", out _), "/model", "Supply the model exactly once.");
         if (!separateModel.HasValue) Require(request.TryGetProperty("model", out _), "/model", "Missing model.", "required");
@@ -99,7 +122,28 @@ static class Refinement
         for (int i = 0; i < parts.Count; i++)
             if (parts[i].Key is string k) keys.Add(k, i);
         var touched = new HashSet<string>();
-        foreach (string field in new[] { "updates", "additions" })
+        var audit = new List<Edit>();
+        var history = (model.History ?? []).ToList();
+        var views = (model.Captures ?? []).ToDictionary(c=>c.View);
+        var incoming = new HashSet<string>();
+        if (request.TryGetProperty("captures",out var sources))
+        {
+            Require(sources.ValueKind == JsonValueKind.Array && sources.GetArrayLength() is >0 and <=8192,"/captures","Supply new capture metadata.");
+            int n=0;
+            foreach(var item in sources.EnumerateArray())
+            {
+                string path=$"/captures/{n++}";
+                Require(item.ValueKind==JsonValueKind.Object,path,"Expected a capture object.");
+                Recipe.NoNulls(item,path);
+                Capture c;
+                try { c=item.Deserialize<Capture>(Recipe.Options)!; }
+                catch(JsonException){throw new RecipeError("invalid_recipe",path,"Unknown capture field or invalid value.");}
+                Timeline.CheckCapture(c,path);
+                Require(views.TryAdd(c.View,c),path+"/view","The view token already exists.","evidence_conflict");
+                incoming.Add(c.View);
+            }
+        }
+        foreach (string field in new[] { "updates", "additions", "changes", "confirmations" })
         {
             if (!request.TryGetProperty(field, out var changes)) continue;
             Require(changes.ValueKind == JsonValueKind.Array && changes.GetArrayLength() is >= 1 and <= 8192, "/" + field, "Supply a non-empty list of parts.");
@@ -109,10 +153,37 @@ static class Refinement
                 var path = $"/{field}/{n++}";
                 Require(item.ValueKind == JsonValueKind.Object, path, "Expected a replacement part.");
                 Recipe.CheckPartFields(item, path);
+                if (field == "confirmations")
+                {
+                    Confirmation confirmation;
+                    try { confirmation=item.Deserialize<Confirmation>(Recipe.Options)!; }
+                    catch(JsonException){throw new RecipeError("invalid_recipe",path,"Use only key and evidence for confirmations.");}
+                    Require(keys.TryGetValue(confirmation.Key, out int current),path+"/key","Unknown part key.","unknown_part");
+                    Require(touched.Add(confirmation.Key),path+"/key","Supply one edit per part.");
+                    var refs=confirmation.Evidence;
+                    CheckEvidence(parts[current] with {Detail=1,Evidence=refs},path);
+                    var batches=refs.GroupBy(o=>{
+                        int period=-1;
+                        foreach(var a in history.Select((state,i)=>(state,i)).Where(x=>x.state.Part.Key==confirmation.Key))
+                            if(Timeline.Before(o,views,Timeline.Instant(a.state.Until,path),path)){period=a.i;break;}
+                        return period;
+                    }).ToArray();
+                    foreach(var batch in batches)
+                    {
+                        int slot=batch.Key;
+                        var existing=slot<0?parts[current]:history[slot].Part;
+                        Require(existing.Detail>0,path+"/key","Submit an observed replacement for an inferred part.");
+                        var supported=Combine(existing,existing with {Evidence=batch.ToArray()},path);
+                        if(slot<0)parts[current]=supported;
+                        else history[slot]=history[slot] with { Part=supported };
+                        audit.Add(new Edit(field,existing,supported,slot<0?null:history[slot].Until));
+                    }
+                    continue;
+                }
                 Part part;
                 try { part = item.Deserialize<Part>(Recipe.Options)!; }
                 catch (JsonException) { throw new RecipeError("invalid_recipe", path, "Check part types and permitted fields."); }
-                try { (model with { Parts = [part] }).Check(); }
+                try { (model with { Parts = [part], History=null, Captures=null }).Check(); }
                 catch (RecipeError e) { throw new RecipeError(e.Code, path + e.Pointer["/parts/0".Length..], e.Message); }
                 Require(part.Key != null && touched.Add(part.Key), path + "/key", "Supply one change per stable part key.");
                 Require(part.Detail > 0, path + "/detail", "Photo refinement requires visible evidence.", "detail_loss");
@@ -120,18 +191,40 @@ static class Refinement
                 if (field == "updates")
                 {
                     Require(found, path + "/key", "Unknown part. Use additions for new keys.", "unknown_part");
-                    parts[index] = Combine(parts[index], part, path);
+                    var old=parts[index];
+                    parts[index] = Combine(old, part, path);
+                    audit.Add(new Edit(field,old,parts[index],null));
+                }
+                else if(field=="changes")
+                {
+                    Require(found,path+"/key","Changes require a known part.","unknown_part");
+                    var old=parts[index];
+                    Require(old.Detail>0,path,"For inferred geometry use updates.");
+                    var earliest=part.Evidence!.Min(o=>Timeline.Time(o,views,path));
+                    Require(old.Evidence!.All(o=>Timeline.Before(o,views,earliest,path)),path+"/evidence",
+                        "New appearance overlaps existing observations. Request review of the timeline.","time_conflict");
+                    Require(!Edit.SameGeometry(old,part) || old.Color!=part.Color || old.Finish!=part.Finish,
+                        path,"This is the same appearance. Submit a confirmation instead.","no_new_evidence");
+                    var boundary=earliest.ToUniversalTime().ToString("O",System.Globalization.CultureInfo.InvariantCulture);
+                    history.Add(new ArchivedPart(boundary,old));
+                    parts[index]=part;
+                    audit.Add(new Edit(field,old,part,boundary));
                 }
                 else
                 {
                     Require(!found, path + "/key", "That part already exists. Use updates.", "duplicate_part");
                     parts.Add(part);
+                    audit.Add(new Edit(field,null,part,null));
                 }
             }
         }
-        Require(touched.Count > 0, "", "Send updates or additions.");
-        var next = model with { Version = model.Version + 1, Parts = parts.ToArray() };
+        Require(touched.Count > 0, "", "Send updates, additions, confirmations or changes.");
+        incoming.ExceptWith(audit.SelectMany(edit=>edit.After.Evidence!).Select(o=>o.View));
+        Require(incoming.Count==0,"/captures","Connect every incoming capture to a changed part.");
+        var next = model with { Version = model.Version + 1, Parts = parts.ToArray(),
+            History=history.Count>0 ? history.ToArray() : null,
+            Captures=views.Count>0 ? views.Values.ToArray() : null };
         next.Check();
-        return next;
+        return new Proposal(model,next,audit.ToArray());
     }
 }

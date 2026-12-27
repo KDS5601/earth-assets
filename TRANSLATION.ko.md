@@ -1,4 +1,4 @@
-# Earth 모델 코드 변환 규격 v1.3
+# Earth 모델 코드 변환 규격 v1.4
 
 [English](TRANSLATION.md) · [변환 API 명세](translate.openapi.json) · [입력 규격](model.schema.json) · [건물 예제](examples/building.json) · [도로 예제](examples/road.json)
 
@@ -25,6 +25,28 @@
 
 검증 결과의 경계 상자와 두 출력 파일은 오른손 좌표계의 Y축을 위로 사용합니다. 지역 모델의 `[동, 북, 위]`는 `[동, 위, -북]`으로, 지구 전체의 지구 중심 좌표 `[X,Y,Z]`는 `[X,Z,-Y]`로 바뀝니다. Blender에서 불러온 뒤에는 월드 좌표를 기준으로 크기를 확인합니다. 지역 표고 기준은 [고도 자료 설명](grids/README.md)을 참고합니다.
 
+## 관측 자료와 변경 이력
+
+사진 원본은 촬영자가 보관합니다. 기여자의 AI가 기기에서 메타데이터와 공개 가능한 외관을 읽고 [제안 예제](examples/observations.json)처럼 JSON으로 보냅니다. 제목이나 설명에 파일을 인코딩하지 않습니다. 이름, 기기 식별자, 원본 EXIF, 개별 카메라 위치도 제외합니다. `lat`, `lon`은 대상의 공개 기준점입니다.
+
+1. 사진 한 장마다 모델 안에서 고유한 익명 번호를 정합니다. `captures`에 `view`, 세로 방향을 바로잡은 원본의 `imageSize`, 시각의 출처인 `timeSource`를 기록합니다. 시간대가 확인된 경우 `capturedAt`에 초와 시간대를 포함한 ISO 8601 값을 사용합니다. 예를 들어 `2025-05-03T10:00:00+09:00`입니다. 공개 정밀도를 낮추거나 시간대가 불명확하면 `capturedOn`에 날짜만 적고, 필요하면 `sequence`로 순서를 기록합니다. 두 시간 필드 중 하나만 사용합니다.
+2. 알려진 광학 정보는 35mm 환산 초점 거리 `focalLength35mm`, 촬영 방위각 `azimuthDeg`, 수평 위치 오차 `horizontalErrorM`로 전달할 수 있습니다. 모르는 값은 생략합니다. `evidence`의 사진 번호는 기존 또는 새 `captures`의 항목과 연결합니다. 이전 규격의 모델은 관측 기록을 처음 도입할 때 기존 사진 번호도 채웁니다.
+3. 같은 모습의 독립된 사진이 추가되면 `confirmations`에 부품 키와 보이는 영역만 보냅니다. 형상을 보완할 때는 `updates`, 새 부품에는 `additions`를 사용합니다. 실제로 외관이 바뀌었음을 확인하면 `changes`로 새 상태를 제안합니다. 자동 추측으로 상태를 바꾸지 않습니다.
+4. 관리자 AI는 같은 요청을 `POST /v1/review`에 보내 근거와 형상·재질 변경, 전후 경계 상자, 삼각형 수, 누락된 촬영 시각을 비교합니다. 실제 형상과 출처도 대조합니다. `POST /v1/refine`은 다음 모델 후보를 반환합니다. 두 요청 모두 Git을 변경하지 않습니다. 최종 반영은 최신 PR의 검사와 관리자 검토를 거칩니다.
+
+시간이 분명한 새 모습이 마지막 관측보다 늦을 때만 `history`에 이전 부품을 보존합니다. `until`은 새 모습이 처음 확인된 시각이며 실제 공사 시각은 알 수 없습니다. 시간대와 날짜가 모호하거나 시점이 겹치면 409를 반환합니다. 날짜만 있는 이전 관측은 가능한 시간대 전체가 변경 전이라야 이전 근거로 인정합니다. 늦게 도착한 과거 근거는 해당 시기의 부품에 보강합니다.
+
+`POST /v1/snapshot?at=2025-05-10`은 해당 날짜까지 확인한 모델을 반환합니다. 검증·변환·미리보기에도 `at`을 쓸 수 있습니다. 시각 조회는 시간대가 확인된 관측만 포함하며 URL에서 +는 %2B로 보냅니다. 날짜 조회는 기록된 현지 날짜를 기준으로 합니다. 미확인 배경 부품은 추정 상태로 남습니다. 같은 시기의 보정은 그 상태 전체에 적용합니다. 편집 당시의 정확한 파일은 Git 커밋으로 확인합니다. 과거 조회 결과는 편집 기준으로 사용하지 않습니다.
+
+```sh
+dotnet out/Earth.dll review examples/observations.json
+dotnet out/Earth.dll refine examples/observations.json out/proposed.json
+dotnet out/Earth.dll snapshot out/proposed.json 2025-05-10 out/prior.json
+dotnet out/Earth.dll translate out/prior.json out/prior.glb
+```
+
+스바티 공개본은 날짜와 촬영 순서만으로 한 시기를 표시합니다. 정밀 시각은 공개하지 않습니다. GLB의 `extras.coverage`는 출력 삼각형 순서대로 부품 키, 묘사 단계, 참조한 시점 수를 담습니다. 근거 표시는 부품 단위입니다. 사진에 직접 대응하는 정점이나 실측 정확도를 보장하지 않습니다.
+
 ## 전 지구 상세 지형
 
 [지형 구역 예제](examples/world-tile.json)를 그대로 검증하거나 GLB로 변환할 수 있습니다. `kind`가 `planet`이면 전체 개관에는 `segments`를 사용하고, 세부 구역에는 `tile: [열, 행]`을 사용합니다. 동시에 지정할 수 없습니다. 서경 180°, 북위 90°에서 동쪽으로 0~23열, 남쪽으로 0~11행을 셉니다. 각 구역은 경위도 15°에 해당합니다. `dotnet out/Earth.dll world-tile 19 4`로 충칭이 포함된 구역을 생성합니다.
@@ -45,7 +67,7 @@ dotnet out/Earth.dll translate examples/detail.json source.glb
 curl --fail -H "Content-Type: application/json" --data-binary "@examples/detail.json" http://127.0.0.1:5192/v1/preview -o card.png
 ```
 
-네 POST 경로 모두 압축하지 않은 UTF-8 JSON을 요구합니다. 사진 형식과 첨부 폼은 415, 잘못된 JSON은 400, 미등록 필드와 감지한 인라인 이미지 데이터는 422로 거부합니다. 설명 문자열은 길이를 제한합니다. 서버는 URL을 열거나 요청 본문을 저장하지 않습니다. 공개 전 기여자의 권리와 개인정보는 별도로 점검합니다.
+일곱 POST 경로 모두 압축하지 않은 UTF-8 JSON을 요구합니다. 사진 형식과 첨부 폼은 415, 잘못된 JSON은 400, 미등록 필드와 감지한 인라인 이미지 데이터는 422로 거부합니다. 설명 문자열은 길이를 제한합니다. 서버는 URL을 열거나 요청 본문을 저장하지 않습니다. 공개 전 기여자의 권리와 개인정보는 별도로 점검합니다.
 
 ## 사진을 추가하며 같은 부품 고치기
 
@@ -107,3 +129,14 @@ dotnet out/Earth.dll translate examples/road.json road.glb
 ```
 
 공동 모델에 기여할 때만 [기여 절차](AGENTS.md)에 따라 변경 제안을 제출합니다. 자동 승인이나 자동 공개는 없습니다.
+
+## 클라이언트 AI가 윤곽을 읽는 방법
+
+등록된 모델은 `GET /v1/models/{id}/outlines`, 작성 중인 건물은 JSON을 담은 `POST /v1/outlines`로 조회합니다. `at`으로 시기를 선택하거나 `part`로 부품 하나를 따로 화면에 맞춥니다. 기본 투영 이미지와 같은 1,280 × 896 화면을 기준으로 왼쪽 위에서부터 픽셀을 셉니다. `paths`의 각 배열은 x와 y를 번갈아 담은 닫힌 선입니다. 구멍은 짝홀 규칙으로 판단합니다. 완전히 가려진 부품의 경로는 비어 있습니다. 픽셀보다 작은 부분은 생략될 수 있습니다.
+
+모델로 계산한 `paths`에는 `projectionSource: model`을 표시합니다. 실제 사진에서 따낸 윤곽은 `observations[].outline`에 원본의 정규화된 [u, v] 좌표로 기록하며 영역 안에 있어야 합니다. 윤곽만 확인한 부품은 `detail=1`입니다. 생성된 경로는 대조용으로만 사용합니다. 추가 촬영 근거로 다시 계산하지 않습니다.
+
+```sh
+curl --fail "http://127.0.0.1:5192/v1/models/cn-cq-shibati-lantern-court/outlines?part=22-marquee-ink"
+dotnet out/Earth.dll outlines models/cn-cq-shibati-lantern-court.json 22-marquee-ink out/sign.json
+```

@@ -8,14 +8,15 @@ sealed class RecipeError(string code, string pointer, string message) : Exceptio
     public string Pointer => pointer;
 }
 
-record Observation(string View, double[] Rect, int[]? ImageSize = null);
+record Observation(string View, double[] Rect, int[]? ImageSize = null, double[][]? Outline = null);
 record Surface(double[] Vertices, int[] Indices);
 record Part(double[] Center, double[]? Size = null, double Yaw = 0, string? Key = null,
     int Detail = 0, Observation[]? Evidence = null, string? Color = null, Surface? Surface = null,
     double[][]? Ellipsoids = null, string? Finish = null);
 record Recipe(string Id, string Kind, int Version, string Title, string Unit, string Source,
     string SourceUrl, string License, double? Lat = null, double? Lon = null, int Segments = 0,
-    double? Km = null, string? Scope = null, Part[]? Parts = null, double[][]? Points = null, double? Width = null, string? Title_en = null, int[]? Tile = null)
+    double? Km = null, string? Scope = null, Part[]? Parts = null, double[][]? Points = null, double? Width = null, string? Title_en = null, int[]? Tile = null,
+    Capture[]? Captures = null, ArchivedPart[]? History = null)
 {
     internal static readonly JsonSerializerOptions Options = new()
     {
@@ -61,12 +62,12 @@ record Recipe(string Id, string Kind, int Version, string Title, string Unit, st
         {
             "planet" => ["segments", "tile"],
             "terrain" => ["lat", "lon", "km"],
-            "building" => ["lat", "lon", "scope", "parts"],
+            "building" => ["lat", "lon", "scope", "parts", "captures", "history"],
             "road" => ["lat", "lon", "width", "points"],
             _ => throw new RecipeError("invalid_kind", "/kind", "Choose planet, terrain, building or road.")
         };
         foreach (string key in shape)
-            if (key is not ("segments" or "tile") && !doc.TryGetProperty(key, out _))
+            if (key is not ("segments" or "tile" or "captures" or "history") && !doc.TryGetProperty(key, out _))
                 throw new RecipeError("required", "/" + key, "Missing field for this kind.");
         foreach (var p in doc.EnumerateObject())
         {
@@ -84,6 +85,21 @@ record Recipe(string Id, string Kind, int Version, string Title, string Unit, st
             {
                 if (p.ValueKind == JsonValueKind.Object) CheckPartFields(p, $"/parts/{i}");
                 i++;
+            }
+        }
+        foreach(var key in new[]{"captures","history"})
+        {
+            if (!doc.TryGetProperty(key,out var collection) || collection.ValueKind!=JsonValueKind.Array) continue;
+            int index=0;
+            foreach(var item in collection.EnumerateArray())
+            {
+                if(item.ValueKind==JsonValueKind.Object)
+                {
+                    NoNulls(item,$"/{key}/{index}");
+                    if(key=="history" && item.TryGetProperty("part",out var inner) && inner.ValueKind==JsonValueKind.Object)
+                        CheckPartFields(inner,$"/history/{index}/part");
+                }
+                index++;
             }
         }
         Recipe model;
@@ -220,6 +236,7 @@ record Recipe(string Id, string Kind, int Version, string Title, string Unit, st
                     }
                     Require(vertexCount <= 4000000 && indexCount <= 12000000, path, "Split the model above four million vertices or triangles, including generated geometry.");
                 }
+                if (Captures != null || History != null) Timeline.Check(this);
                 break;
             case "road":
                 Require(Width is > 0 and <= 500, "/width", "Road width must be in (0, 500] metres.");

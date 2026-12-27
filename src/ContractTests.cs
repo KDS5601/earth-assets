@@ -218,8 +218,115 @@ static class ContractTests
             Expect((int)Json(await tile.Content.ReadAsStringAsync())["vertices"]! == 901*901,"Native resolution terrain");
         Console.WriteLine("OK full resolution, 8K surfaces, analytic geometry and isolated PNG previews");
 
+        const string review="/v1/review", snapshot="/v1/snapshot";
+        var dated=File.ReadAllText("examples/observations.json");
+        Expect(JsonNode.DeepEquals(Json(dated),spec["paths"]![review]!["post"]!["requestBody"]!["content"]!["application/json"]!["example"]), "Timeline example mismatch");
+        using (var diff=await Post(review,dated))
+        {
+            var reportJson=Json(await diff.Content.ReadAsStringAsync());
+            Expect(diff.IsSuccessStatusCode && (bool)reportJson["reviewRequired"]! && !(bool)reportJson["autoMerge"]!, "Review must not merge");
+            var byKey=reportJson["edits"]!.AsArray().ToDictionary(e=>(string)e!["key"]!);
+            Expect(!(bool)byKey["wall"]!["geometryChanged"]! && (bool)byKey["panel"]!["geometryChanged"]!, "Shape comparison");
+            Expect((int)byKey["wall"]!["proposed"]!["viewCount"]! == 2 && reportJson["captures"]!.AsArray().Count==3, "Review lost metadata");
+        }
+        var revised=await Refine(dated);
+        var revisedText=revised.ToJsonString();
+        Expect((string)revised["history"]![0]!["part"]!["color"]! == "#b0362b", "Missing previous state");
+        Expect((int)revised["version"]! == 2 && revised["parts"]![0]!["evidence"]!.AsArray().Count == 2, "Confirmation overwrote part");
+        foreach(var (moment,expected) in new[]{("2025-07-15T03:59:59Z","#b0362b"),("2025-07-15T04:00:00Z","#226483"),("2025-07-15T13:00:00%2B09:00","#226483")})
+        {
+            using var snap=await Post(snapshot+"?at="+moment,revisedText);
+            var shot=Json(await snap.Content.ReadAsStringAsync());
+            Expect(snap.IsSuccessStatusCode && (string?)shot["parts"]![1]!["color"] == expected && shot["history"]==null, "Time selection failed "+moment);
+            if(expected=="#b0362b")Expect(shot["captures"]!.AsArray().Count==2,"Future observation leaked");
+        }
+        using (var earlier=await Post(translate+"?format=glb&at=2025-05-04",revisedText))
+        {
+            var bin=await earlier.Content.ReadAsByteArrayAsync();
+            var meta=Json(Encoding.UTF8.GetString(bin,20,BitConverter.ToInt32(bin,12)));
+            var coverage=meta["nodes"]![0]!["extras"]!["coverage"]!.AsArray();
+            Expect((int)coverage[0]!["views"]! == 1 && coverage.Sum(e=>(int)e!["triangles"]!)==36,"Coverage lost in GLB");
+        }
+        var late=Json("""
+          {"modelId":"example-building","baseVersion":2,
+           "captures":[{"view":"v4","timeSource":"exif","imageSize":[900,800],"capturedAt":"2025-06-08T11:00:00Z"}],
+           "confirmations":[{"key":"panel","evidence":[{"view":"v4","rect":[0,0,1,1]}]}]}
+          """);
+        late["model"]=Json(revisedText);
+        var historic=await Refine(late.ToJsonString());
+        Expect(historic["history"]![0]!["part"]!["evidence"]!.AsArray().Count==2 &&
+            historic["parts"]![1]!["evidence"]!.AsArray().Count==1, "Late photo assigned to the wrong era");
+        await Reject(revisedText,422,"no_observations","/at",snapshot+"?at=2022-02-01");
+        await Reject(revisedText,422,"invalid_recipe","/at",snapshot);
+        await Reject(revisedText,422,"invalid_recipe","/at",snapshot+"?at=2025-06-01T12:00:00");
+        var invalidTime=Json(dated);
+        invalidTime["captures"]![1]!["capturedAt"]="2025-02-02T12:10:00Z";
+        await Reject(invalidTime.ToJsonString(),409,"time_conflict","/changes/0/evidence",review);
+        invalidTime["captures"]![1]!["capturedAt"]="2025-02-02T12:10:00";
+        await Reject(invalidTime.ToJsonString(),422,"invalid_recipe","/captures/1/capturedAt",refine);
+        var redacted=Json(dated);
+        redacted["captures"]![1]!.AsObject().Remove("capturedAt");
+        redacted["captures"]![1]!["capturedOn"]="2025-07-15";
+        await Reject(redacted.ToJsonString(),409,"time_conflict","/changes/0",refine);
+        var oldDay=Json(dated);
+        var firstCapture=oldDay["model"]!["captures"]![0]!;
+        firstCapture.AsObject().Remove("capturedAt");
+        firstCapture["capturedOn"]="2025-05-03";
+        var datedNext=await Refine(oldDay.ToJsonString());
+        Expect(datedNext["history"]!.AsArray().Count==1,"An unambiguous old date was rejected");
+        firstCapture["capturedOn"]="2025-07-15";
+        await Reject(oldDay.ToJsonString(),409,"time_conflict","/changes/0",review);
+        foreach(var key in new[]{"photo","filename","gps","serial","rawExif"})
+        {
+            var unauthorised=Json(dated);
+            unauthorised["captures"]![0]![key]="excluded";
+            await Reject(unauthorised.ToJsonString(),422,"invalid_recipe","/captures/0",review);
+        }
+        var stale=Json(dated);
+        stale["captures"]![1]!["view"]="v1";
+        await Reject(stale.ToJsonString(),409,"evidence_conflict","/captures/1/view",review);
+        Console.WriteLine("OK review without publication, evidence-only updates, history, time zones and delayed observations");
+        const string linesPath="/v1/outlines";
+        var traced=Json(dated);
+        var polygon=Json("[[0.1,0.1],[0.9,0.1],[0.9,0.8],[0.1,0.8]]");
+        traced["model"]!["parts"]![0]!["evidence"]![0]!["outline"]=polygon;
+        var tracedNext=await Refine(traced.ToJsonString());
+        using(var res=await Post(linesPath+"?part=wall",tracedNext.ToJsonString()))
+        {
+            var answer=Json(await res.Content.ReadAsStringAsync());
+            var wall=answer["parts"]![0]!;
+            Expect(res.IsSuccessStatusCode && (bool)answer["isolated"]! && (bool)wall["visible"]! &&
+                (string?)wall["projectionSource"]=="model" && (string?)wall["basis"]=="observed-outline" &&
+                wall["paths"]!.AsArray().Count>0 && JsonNode.DeepEquals(wall["observations"]![0]!["outline"],polygon),
+                "Tracings and model projections must remain distinct");
+            foreach(var loop in wall["paths"]!.AsArray())
+                Expect(loop!.AsArray().Count>=6 && loop.AsArray().Count%2==0,"Expected closed contours");
+        }
+        using(var raw=await client.GetAsync("/v1/models/cn-cq-shibati-lantern-court/outlines?part=22-marquee-ink"))
+        {
+            var answer=Json(await raw.Content.ReadAsStringAsync());
+            Expect(raw.IsSuccessStatusCode && (string?)answer["parts"]![0]!["key"]=="22-marquee-ink"
+                && answer["captures"]!.AsArray().Count==1,"Requested a single registered component");
+        }
+        using(var missingId=await client.GetAsync("/v1/models/unknown-id/outlines"))
+            Expect((int)missingId.StatusCode==404,"Missing catalogue model");
+        traced["model"]!["parts"]![0]!["evidence"]![0]!["outline"]![0]![0]=.01;
+        await Reject(traced.ToJsonString(),422,"invalid_recipe","/model/parts/0/evidence/0/outline",review);
+        await Reject(revisedText,422,"unknown_part","/part",linesPath+"?part=missing");
+        await Reject(road,422,"invalid_kind","/kind",linesPath);
+        var layers=Json(box);
+        var back=Json("""{"key":"back","center":[0,0,3],"size":[1,1,1]}""");
+        layers["parts"]!.AsArray().Add(back);
+        using(var res=await Post(linesPath,layers.ToJsonString()))
+        {
+            var answer=Json(await res.Content.ReadAsStringAsync());
+            Expect((bool)answer["parts"]![0]!["visible"]! && !(bool)answer["parts"]![1]!["visible"]! &&
+                answer["parts"]![1]!["paths"]!.AsArray().Count==0,"Occluded geometry appeared in view");
+        }
+        Console.WriteLine("OK visible outlines, occlusion, keyed requests and separate source tracings");
+
         // Synthetic signatures only. No photo fixture is stored or transmitted.
-        foreach (string path in new[] { validate, translate+"?format=glb", translate+"?format=obj", preview, refine })
+        foreach (string path in new[] { validate, translate+"?format=glb", translate+"?format=obj", preview, refine, review, snapshot, linesPath })
         {
             foreach (string mime in new[] { "image/jpeg", "image/png", "image/webp", "image/heic", "application/octet-stream", "multipart/form-data" })
                 await Reject("not a photo",415,"unsupported_media_type","",path,mime);
@@ -227,10 +334,10 @@ static class ContractTests
             data.Headers.ContentType = new("application/json");
             using var disguised = await client.PostAsync(path,data);
             Expect((int)disguised.StatusCode == 400, "Raw bytes accepted as JSON");
-            var carrier = Json(path == refine ? sample : box);
-            var recipe = path == refine ? carrier["model"]! : carrier;
+            var carrier = Json(path == refine || path == review ? sample : box);
+            var recipe = path == refine || path == review ? carrier["model"]! : carrier;
             recipe["source"] = "data:image/png;base64,iVBORw0KGgo=";
-            await Reject(carrier.ToJsonString(),422,"invalid_recipe",path == refine ? "/model/source" : "/source",path);
+            await Reject(carrier.ToJsonString(),422,"invalid_recipe",path == refine || path == review ? "/model/source" : "/source",path);
         }
         foreach (var key in new[] { "title","title_en","source","license" })
             await Reject(Set(box,key,"/9j/4AAQSkZJRg=="),422,"invalid_recipe","/"+key);

@@ -1,0 +1,162 @@
+{
+  "modelId": "example-building",
+  "baseVersion": 1,
+  "model": {
+    "id": "example-building",
+    "title": "Synthetic exterior block",
+    "kind": "building",
+    "unit": "m",
+    "version": 1,
+    "scope": "exterior",
+    "lat": 0,
+    "lon": 0,
+    "parts": [
+      {
+        "key": "wall",
+        "center": [
+          0,
+          0,
+          2
+        ],
+        "size": [
+          8,
+          0.4,
+          4
+        ],
+        "color": "#a38773",
+        "detail": 1,
+        "evidence": [
+          {
+            "view": "v1",
+            "rect": [
+              0.1,
+              0.1,
+              0.9,
+              0.95
+            ]
+          }
+        ]
+      },
+      {
+        "key": "panel",
+        "center": [
+          0,
+          -0.33,
+          2
+        ],
+        "size": [
+          3,
+          0.12,
+          1
+        ],
+        "color": "#b0362b",
+        "detail": 2,
+        "evidence": [
+          {
+            "view": "v1",
+            "rect": [
+              0.3,
+              0.42,
+              0.7,
+              0.58
+            ]
+          }
+        ]
+      },
+      {
+        "key": "rear",
+        "center": [
+          0,
+          1,
+          1.4
+        ],
+        "size": [
+          7,
+          1.6,
+          2.8
+        ]
+      }
+    ],
+    "license": "Test geometry only",
+    "source": "Synthetic, no real address",
+    "sourceUrl": "https://github.com/KDS5601/earth-assets/tree/main/examples",
+    "captures": [
+      {
+        "view": "v1",
+        "imageSize": [
+          4096,
+          3072
+        ],
+        "capturedAt": "2025-05-03T10:00:00+09:00",
+        "timeSource": "exif",
+        "focalLength35mm": 26
+      }
+    ]
+  },
+  "captures": [
+    {
+      "view": "v2",
+      "imageSize": [
+        4096,
+        3072
+      ],
+      "capturedAt": "2025-05-06T09:10:00+09:00",
+      "timeSource": "exif",
+      "focalLength35mm": 26
+    },
+    {
+      "view": "v3",
+      "imageSize": [
+        4096,
+        3072
+      ],
+      "capturedAt": "2025-07-15T13:00:00+09:00",
+      "timeSource": "exif",
+      "focalLength35mm": 26
+    }
+  ],
+  "confirmations": [
+    {
+      "key": "wall",
+      "evidence": [
+        {
+          "view": "v2",
+          "rect": [
+            0.06,
+            0.08,
+            0.75,
+            0.99
+          ]
+        }
+      ]
+    }
+  ],
+  "changes": [
+    {
+      "key": "panel",
+      "center": [
+        0.1,
+        -0.34,
+        2.2
+      ],
+      "size": [
+        3.2,
+        0.12,
+        0.8
+      ],
+      "color": "#226483",
+      "detail": 2,
+      "evidence": [
+        {
+          "view": "v3",
+          "rect": [
+            0.2,
+            0.25,
+            0.55,
+            0.53
+          ]
+        }
+      ]
+    }
+  ]
+}

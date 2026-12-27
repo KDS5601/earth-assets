@@ -10,12 +10,32 @@ static class Translation
     public static long RefineLimit(long limit) => 2 * limit + 65536;
     static readonly SemaphoreSlim Slot = new(1, 1);
 
-    public static void Map(WebApplication app, long limit)
+    public static void Map(WebApplication app, long limit, IReadOnlyDictionary<string, Recipe> catalog)
     {
         app.MapGet("/translate.openapi.json", () => Results.Text(File.ReadAllText("translate.openapi.json"), "application/json"));
         app.MapPost("/v1/validate", (HttpContext context) => Run(context, "validate", limit));
         app.MapPost("/v1/preview", (HttpContext context) => Run(context, "preview", limit));
         app.MapPost("/v1/translate", (HttpContext context) => Run(context, "translate", limit));
+        app.MapGet("/v1/models/{id}/outlines", async (HttpContext ctx, string id) =>
+        {
+            ctx.Response.Headers.CacheControl="no-store";
+            if (!catalog.TryGetValue(id,out var source))
+            {
+                await Problem(ctx,404,"not_found","Model not found.","/id");
+                return;
+            }
+            await Slot.WaitAsync(ctx.RequestAborted);
+            try {
+                var at=ctx.Request.Query["at"];
+                if(at.Count>1)throw new RecipeError("invalid_recipe","/at","Provide one date or instant.");
+                await SendOutlines(ctx,at.Count==1?Timeline.AsOf(source,at[0]!):source);
+            }
+            catch(RecipeError e){await Problem(ctx,422,e.Code,e.Message,e.Pointer);}
+            finally{Slot.Release();}
+        });
+        app.MapPost("/v1/outlines", (HttpContext context) => Run(context, "outlines", limit));
+        app.MapPost("/v1/review", (HttpContext context) => Run(context, "review", limit));
+        app.MapPost("/v1/snapshot", (HttpContext context) => Run(context, "snapshot", limit));
         app.MapPost("/v1/refine", (HttpContext context) => Run(context, "refine", limit));
     }
 
@@ -70,12 +90,22 @@ static class Translation
         Results.Problem(statusCode: status, type: "about:blank", detail: detail,
             extensions: new Dictionary<string, object?> { ["code"] = code, ["pointer"] = pointer }).ExecuteAsync(ctx);
 
+    static async Task SendOutlines(HttpContext ctx, Recipe source)
+    {
+        var part=ctx.Request.Query["part"];
+        if(part.Count>1 || (part.Count==1 && !Refinement.IsKey(part[0])))
+            throw new RecipeError("invalid_recipe","/part","Supply one stable part key.");
+        var projected=Outlines.Project(source, part.Count==1?part[0]:null);
+        await ctx.Response.WriteAsJsonAsync(projected,Outlines.Output,ctx.RequestAborted);
+    }
+
     static async Task Run(HttpContext ctx, string operation, long limit)
     {
         var request = ctx.Request;
         var ct = ctx.RequestAborted;
         ctx.Response.Headers.CacheControl = "no-store";
-        long maxBytes = operation == "refine" ? RefineLimit(limit) : limit;
+        bool proposal = operation is "refine" or "review";
+        long maxBytes = proposal ? RefineLimit(limit) : limit;
         var feature = ctx.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>();
         if (feature is { IsReadOnly: false }) feature.MaxRequestBodySize = maxBytes;
         if (request.ContentLength > maxBytes)
@@ -104,15 +134,39 @@ static class Translation
         try
         {
             Recipe recipe;
+            Proposal? edits=null;
             using (var doc = await JsonDocument.ParseAsync(request.Body, DocumentOptions, ct))
-                recipe = operation == "refine" ? Refinement.Apply(doc.RootElement) : Recipe.Parse(doc.RootElement);
+            {
+                if (proposal) edits = Refinement.Propose(doc.RootElement);
+                recipe = edits?.Candidate ?? Recipe.Parse(doc.RootElement);
+            }
+            var at=request.Query["at"];
+            if (at.Count!=0 || operation=="snapshot")
+            {
+                if (proposal || at.Count!=1 || string.IsNullOrWhiteSpace(at[0]))
+                {
+                    await Problem(ctx,422,"invalid_recipe","Provide one date or timestamp only for snapshot, validation, preview or translation.","/at");
+                    return;
+                }
+                recipe=Timeline.AsOf(recipe,at[0]!);
+            }
+            if (operation=="outlines")
+            {
+                await SendOutlines(ctx,recipe);
+                return;
+            }
             var mesh = Prepare(recipe);
-            if (operation == "refine")
+            if (proposal || operation=="snapshot")
             {
                 var json = JsonSerializer.SerializeToUtf8Bytes(recipe, Recipe.Options);
                 if (json.Length > limit)
                 {
                     await Problem(ctx, 413, "payload_too_large", "The new model exceeds the translation limit. Split large scenes into separate models.");
+                    return;
+                }
+                if(operation=="review")
+                {
+                    await ctx.Response.WriteAsJsonAsync(edits!.Report(),ct);
                     return;
                 }
                 ctx.Response.ContentType = "application/json";
@@ -138,7 +192,7 @@ static class Translation
         catch (JsonException) { await Problem(ctx, 400, "invalid_json", "Expected JSON with unique object keys and at most 32 nested levels."); }
         catch (RecipeError e)
         {
-            int status = e.Code is "revision_conflict" or "detail_loss" or "evidence_conflict" or "no_new_evidence" ? 409 : 422;
+            int status = e.Code is "revision_conflict" or "detail_loss" or "evidence_conflict" or "no_new_evidence" or "time_conflict" ? 409 : 422;
             await Problem(ctx, status, e.Code, e.Message, e.Pointer);
         }
         finally { Slot.Release(); }

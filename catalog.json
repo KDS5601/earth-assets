@@ -54,7 +54,7 @@
       "path": "models/halla-terrain.json"
     },
     {
-      "version": 2,
+      "version": 3,
       "id": "cn-cq-shibati-lantern-court",
       "kind": "building",
       "title": "충칭 스바티 등롱 광장 일대 · 외관 습작",

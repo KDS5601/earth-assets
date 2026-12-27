@@ -15,6 +15,10 @@ GPT는 GitHub 연결을 통해 `KDS5601/earth-assets`의 [목록](https://raw.gi
 
 [웹 미리보기](https://kds5601.github.io/earth/#shibati)는 별도로 배포합니다. 편집용 모델에는 형상과 익명 근거 영역, 절차적 재질이 들어갑니다. 사진은 배포하지 않습니다.
 
+## 관측 자료 검토와 이력
+
+[관측 제안 예제](examples/observations.json)와 [시점별 조회 규격](TRANSLATION.ko.md#관측-자료와-변경-이력)을 참고합니다. 원본 사진은 기여자가 보관하고 관리자 AI는 공개 가능한 촬영 정보와 형상 차이를 검토합니다.
+
 ## AI가 작성한 모델 코드 변환
 
 사용자의 AI가 허가받은 사진을 해석해 모델 명세를 작성합니다. 제작자는 이 JSON을 [v1 변환 규격](TRANSLATION.ko.md)에 따라 검증하고 GLB 또는 OBJ로 변환할 수 있습니다. [로컬 OpenAPI 명세](translate.openapi.json)를 제공합니다. 사진은 보내지 않습니다.

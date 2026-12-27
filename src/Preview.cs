@@ -7,7 +7,9 @@ static class Preview
     const int W = Width * 2, H = Height * 2;
     static readonly Vector3 Paper = new(.89f,.875f,.84f);
 
-    public static byte[] Render(Mesh mesh, Recipe recipe)
+    public static byte[] Render(Mesh mesh, Recipe recipe) => Raster(mesh,recipe,null);
+
+    internal static byte[] Raster(Mesh mesh, Recipe recipe, int[]? owners)
     {
         // Use the first part's frame so turning the whole building on Earth
         // does not change the review angle. Look down the local +north axis.
@@ -37,13 +39,16 @@ static class Preview
         for (int i=0; i<xy.Length; i++)
             xy[i] = (xy[i]-mid)*scale + new Vector3(W*.5f,H*.5f,0);
         var depth = new float[W*H];
-        var pixels = new Vector3[depth.Length];
+        var pixels = owners==null ? new Vector3[depth.Length] : [];
         Array.Fill(depth,float.NegativeInfinity);
         Array.Fill(pixels,Paper);
         var indices=mesh.Indices;
+        int owner=0,end=0;
         long pixelBudget = 512L * W * H;
         for (int i=0; i<indices.Count; i+=3)
         {
+            if(owners!=null && i==end)
+                end+=Mesh.TrianglesFor(recipe.Parts![owner++])*3;
             int a=indices[i], b=indices[i+1], c=indices[i+2];
             var p=xy[a]; var u=xy[b]-p; var v=xy[c]-p;
             float det = u.X*v.Y-u.Y*v.X;
@@ -64,9 +69,11 @@ static class Preview
                 int k=y*W+x;
                 if(z<=depth[k]) continue;
                 depth[k]=z;
+                if(owners!=null){owners[k]=owner; continue;}
                 pixels[k]=shaded[a]*(1-s-t)+shaded[b]*s+shaded[c]*t;
             }
         }
+        if(owners!=null)return [];
         var data = new byte[Width*Height*3];
         static byte Srgb(float v) => (byte)Math.Clamp((int)(255*(v<=.0031308f ? v*12.92f : 1.055f*MathF.Pow(v,1/2.4f)-.055f)+.5f),0,255);
         for (int y=0; y<Height; y++)

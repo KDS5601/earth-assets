@@ -63,15 +63,30 @@ switch (args.FirstOrDefault() ?? "list")
     case "validate" when args.Length == 2:
     case "preview" when args.Length == 3:
     case "translate" when args.Length == 3:
+    case "outlines" when args.Length is 3 or 4:
+    case "review" when args.Length is 2 or 3:
+    case "snapshot" when args.Length == 4:
     case "refine" when args.Length is 3 or 4:
         try
         {
             using var request = JsonDocument.Parse(File.ReadAllBytes(args[1]), Translation.DocumentOptions);
-            using var edits = args.Length == 4 ? JsonDocument.Parse(File.ReadAllBytes(args[2]), Translation.DocumentOptions) : null;
-            var draft = edits != null ? Refinement.Apply(edits.RootElement, request.RootElement)
-                : args[0] == "refine" ? Refinement.Apply(request.RootElement) : Recipe.Parse(request.RootElement);
+            bool separate = args[0]=="refine" && args.Length==4 || args[0]=="review" && args.Length==3;
+            using var edits = separate ? JsonDocument.Parse(File.ReadAllBytes(args[2]), Translation.DocumentOptions) : null;
+            var proposal = args[0] is "refine" or "review"
+                ? Refinement.Propose(edits?.RootElement ?? request.RootElement, separate ? request.RootElement : null) : null;
+            var draft = proposal?.Candidate ?? Recipe.Parse(request.RootElement);
+            if (args[0]=="snapshot") draft=Timeline.AsOf(draft,args[2]);
+            if (args[0]=="outlines")
+            {
+                var lines=Outlines.Project(draft,args.Length==4?args[2]:null);
+                if(!args[^1].EndsWith(".json",StringComparison.OrdinalIgnoreCase))throw new ArgumentException("Use a .json output path.");
+                await using var file=new FileStream(args[^1],FileMode.CreateNew,FileAccess.Write);
+                await JsonSerializer.SerializeAsync(file,lines,Outlines.Output);
+                break;
+            }
             var mesh = Translation.Prepare(draft);
-            if (args[0] == "refine")
+            if (args[0]=="review") { Console.WriteLine(JsonSerializer.Serialize(proposal!.Report(),new JsonSerializerOptions(JsonSerializerDefaults.Web))); break; }
+            if (args[0] is "refine" or "snapshot")
             {
                 if (!args[^1].EndsWith(".json", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("Use a .json output path.");
                 await using var output = new FileStream(args[^1], FileMode.CreateNew, FileAccess.Write);
@@ -153,7 +168,7 @@ switch (args.FirstOrDefault() ?? "list")
         app.MapGet("/models/{id}.json", (string id) => files.TryGetValue(id, out var body) ? Results.Text(body, "application/json") : Results.NotFound());
         app.MapGet("/model.schema.json", () => Results.Text(File.ReadAllText("model.schema.json"), "application/json"));
         app.MapGet("/openapi.json", () => Results.Text(File.ReadAllText("openapi.json"), "application/json"));
-        Translation.Map(app, limit);
+        Translation.Map(app, limit, models);
         if (testing)
         {
             await app.StartAsync();
@@ -163,6 +178,6 @@ switch (args.FirstOrDefault() ?? "list")
         else app.Run();
         break;
     default:
-        Console.Error.WriteLine("Earth list | get ID | build [ID] | region LAT LON KM | world-tile COL ROW | import-world FILE | validate FILE | preview FILE OUTPUT.png|- | translate FILE OUTPUT.glb|OUTPUT.obj | refine [MODEL] REQUEST OUTPUT.json | check-pr BASE_SHA | test | test-api | serve [PORT] [--large]");
+        Console.Error.WriteLine("Earth list | get ID | build [ID] | region LAT LON KM | world-tile COL ROW | import-world FILE | validate FILE | preview FILE OUTPUT.png|- | translate FILE OUTPUT.glb|OUTPUT.obj | outlines FILE [PART] OUTPUT.json | review [MODEL] REQUEST | snapshot MODEL AT OUTPUT.json | refine [MODEL] REQUEST OUTPUT.json | check-pr BASE_SHA | test | test-api | serve [PORT] [--large]");
         Environment.ExitCode = 2; break;
 }

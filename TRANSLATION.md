@@ -1,4 +1,4 @@
-# Earth model translation v1.3
+# Earth model translation v1.4
 
 [한국어](TRANSLATION.ko.md) · [OpenAPI 3.1](translate.openapi.json) · [Input schema](model.schema.json) · [Building](examples/building.json) · [Road](examples/road.json)
 
@@ -59,6 +59,27 @@ dotnet out/Earth.dll validate examples/road.json
 dotnet out/Earth.dll translate examples/road.json road.glb
 ```
 
+## Capture metadata and previous appearances
+
+Keep photographs on the contributor's device. A contributor AI extracts only the public exterior and the fields in the [example proposal](examples/observations.json). Never submit filenames, original EXIF, camera positions, device identifiers or photo payloads. The model anchor identifies the public site.
+
+1. Give each independent photograph a stable anonymous view token. In `captures` include its upright `imageSize`, `timeSource` (exif, manual or estimated), and exactly one time field. Use `capturedAt` for ISO 8601 timestamps with seconds and a known offset, such as `2025-05-03T10:00:00+09:00`. Use `capturedOn` for a public day or an unknown offset. Optional `sequence` records order. Only provide `focalLength35mm`, `azimuthDeg` and `horizontalErrorM` when known.
+2. Link each observation via its `view` token. When adding the registry to legacy code, account for all existing views. Use `confirmations` to support an existing part with evidence alone, `updates` to refine the same appearance, `additions` for new parts and `changes` for explicitly established changes of appearance. A timestamp alone never triggers a new state.
+3. Send the request to `POST /v1/review` to compare shape, material, bounds, triangle counts, views and missing times. The maintainer AI checks the actual geometry, evidence and permissions separately. `POST /v1/refine` returns a candidate. Neither endpoint approves, publishes or merges. Check the current PR head and required checks before any decision.
+
+A new appearance archives the exact prior part in `history`. Its exclusive `until` boundary is the first observation of the new state. The actual date of construction may differ. Changes require precise, non-estimated new timestamps. A day-only prior must fall entirely before the boundary across the supported range of UTC offsets. Ambiguous chronology returns 409. Delayed confirmations attach to the corresponding state.
+
+Use `POST /v1/snapshot?at=2025-05-10` with the current recipe. Validation, preview and translation also accept `at`. Date queries use recorded local dates. Instant queries include offset-aware observations only. Encode plus signs as %2B in URLs. Unobserved context remains inferred. Improvements to a single appearance apply throughout that state. Use Git for the exact file at an earlier editing revision. Never edit from a filtered snapshot.
+
+```sh
+dotnet out/Earth.dll review examples/observations.json
+dotnet out/Earth.dll refine examples/observations.json out/proposed.json
+dotnet out/Earth.dll snapshot out/proposed.json 2025-05-10 out/prior.json
+dotnet out/Earth.dll translate out/prior.json out/prior.glb
+```
+
+The public Shibati recipe includes one day and sequence, with no precise visit times. GLB node `extras.coverage` describes part keys, detail levels, view counts and triangle counts in primitive order. This is part-level evidence and cannot establish survey accuracy or pixel-level coverage.
+
 ## Native global relief
 
 Submit the [tile example](examples/world-tile.json) to validation or translation. For `planet` use either `segments` for an overview or `tile` for native detail. Tile coordinates are [column, row] from the northwest corner at 180°W, 90°N. Each area spans 15 degrees. Columns 0–23 increase eastward and rows 0–11 southward. The command `dotnet out/Earth.dll world-tile 19 4` builds the patch containing Chongqing.
@@ -79,7 +100,7 @@ dotnet out/Earth.dll translate examples/detail.json source.glb
 curl --fail -H "Content-Type: application/json" --data-binary "@examples/detail.json" http://127.0.0.1:5192/v1/preview -o card.png
 ```
 
-All four POST endpoints require uncompressed UTF-8 JSON. Image types and multipart uploads receive 415, malformed JSON receives 400, unknown fields and recognized inline image encodings receive 422. Metadata fields have length limits. The service never resolves URLs or stores request bodies. Keep checking source rights, text, identifiers and privacy before publication.
+All seven POST endpoints require uncompressed UTF-8 JSON. Image types and multipart uploads receive 415, malformed JSON receives 400, unknown fields and recognized inline image encodings receive 422. Metadata fields have length limits. The service never resolves URLs or stores request bodies. Keep checking source rights, text, identifiers and privacy before publication.
 
 ## Refine a photographed feature
 
@@ -101,3 +122,14 @@ dotnet out/Earth.dll translate next.json next.glb
 The equivalent CLI is `dotnet out/Earth.dll refine examples/refine.json next.json`. To keep a large model separate, use `dotnet out/Earth.dll refine current.json changes.json next.json` and omit `model` from the change file. Use a fresh output path.
 
 The default model limit is 128 MiB. Older launchers can keep the optional `--large` flag. Refinement requests can contain twice the model limit plus 64 KiB. The result must fit the configured model limit. Split larger areas into separate models beyond 8,192 parts or 4,000,000 vertices or triangles including generated geometry per model.
+
+## Client interpretation
+
+`GET /v1/models/{id}/outlines` reads a local catalog model. `POST /v1/outlines` accepts a full building recipe. Add `at` for a historical view or `part` to isolate one key before framing. The 1280 × 896 orthographic projection matches the corresponding preview. Each array in `paths` is a closed ring of alternating x and y pixel coordinates with a top-left origin and even-odd fill. Fully occluded parts have no paths. Fine features can fall below the pixel grid.
+
+Keep computed `projectionSource: model` contours separate from submitted `observations[].outline` tracings. A tracing uses normalized [u, v] points inside the original upright photo region. It may support a part at detail 1. A generated path can guide a client comparison but must never count as an additional view. Use `basis` and the linked captures to identify gaps.
+
+```sh
+curl --fail "http://127.0.0.1:5192/v1/models/cn-cq-shibati-lantern-court/outlines?part=22-marquee-ink"
+dotnet out/Earth.dll outlines models/cn-cq-shibati-lantern-court.json 22-marquee-ink out/sign.json
+```

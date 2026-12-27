@@ -20,6 +20,8 @@
 
 Read the current model and [refinement contract](TRANSLATION.md#refine-a-photographed-feature). Assign opaque view tokens and identify visible regions in the upright frame. Keep inferred surfaces separate from observed ones. Prioritize readable details at the native resolution and verify depth with independent evidence. Retain previous observations and stable part keys. Use the local refinement endpoint or CLI and inspect the result before proposing a change. Never use photo counts or triangle counts as proof of dimensional accuracy.
 
+Use [capture metadata and previous appearances](TRANSLATION.md#capture-metadata-and-previous-appearances) when evidence has a capture time. Send only approved fields with anonymous view keys. Run `review` on the proposal, check part-level changes against its source, and inspect the prior state with `snapshot`. Preserve the original locally. Do not infer a physical change from a time gap. The local report has no merge authority.
+
 ## Review of incoming pull requests
 
 - When the maintainer asks for a review, follow [REVIEW.md](REVIEW.md). Report the base and head SHAs, automated checks, evidence, risks and decision. A review request alone does not authorize merging. Recheck the result for new commits.

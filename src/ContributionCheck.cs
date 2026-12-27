@@ -147,12 +147,9 @@ static class ContributionCheck
             {
                 using var doc = JsonDocument.Parse(previous.ToJsonString(), Translation.DocumentOptions);
                 var prior = Recipe.Parse(doc.RootElement);
-                var current = model.Parts!.Where(p => p.Key != null).ToDictionary(p => p.Key!);
-                foreach (var part in prior.Parts!.Where(p => p.Detail > 0))
-                {
-                    Check(current.TryGetValue(part.Key!, out var replacement), $"{id}: missing observed part {part.Key}.");
-                    Refinement.Preserve(part, replacement!, $"/{id}/{part.Key}");
-                }
+                CheckTimeline(prior,model);
+                if(model.History?.Length> (prior.History?.Length ?? 0))
+                    notes.Add($"  - Review dated changes and prior states for {id}.");
             }
             string old = previous is null ? "new" : $"v{previous["version"]}";
             notes.Add($"- {id} ({model.Kind}) {old} → v{model.Version}");
@@ -170,6 +167,34 @@ static class ContributionCheck
         Console.WriteLine(report);
         var summary = Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY");
         if (!string.IsNullOrWhiteSpace(summary)) File.AppendAllText(summary, report + Environment.NewLine);
+    }
+
+    static void CheckTimeline(Recipe prior, Recipe model)
+    {
+        static bool Same<T>(T a, T b) => JsonSerializer.SerializeToUtf8Bytes(a,Recipe.Options)
+            .AsSpan().SequenceEqual(JsonSerializer.SerializeToUtf8Bytes(b,Recipe.Options));
+        var views=(model.Captures??[]).ToDictionary(c=>c.View);
+        foreach(var c in prior.Captures ?? [])
+            Check(views.TryGetValue(c.View,out var copy) && Same(c,copy),$"{prior.Id}: capture metadata was changed or dropped.");
+        var current = model.Parts!.Where(p => p.Key != null).ToDictionary(p => p.Key!);
+        var old=prior.History??[];
+        var history=model.History??[];
+        Check(history.Length>=old.Length,$"{prior.Id}: historical states removed.");
+        for(int i=0;i<old.Length;i++)
+        {
+            var item=history[i];
+            Check(item.Until == old[i].Until && Same(old[i].Part with {Evidence=item.Part.Evidence},item.Part),
+                $"{prior.Id}: archived geometry or boundary changed.");
+            Refinement.Preserve(old[i].Part,item.Part,$"/history/{i}");
+        }
+        var added=history.Skip(old.Length).GroupBy(h=>h.Part.Key!).ToDictionary(g=>g.Key,g=>g.First());
+        foreach (var part in prior.Parts!.Where(p => p.Detail > 0))
+        {
+            Check(current.TryGetValue(part.Key!, out var replacement), $"{prior.Id}: missing observed part {part.Key}.");
+            if(added.TryGetValue(part.Key!,out var archived))
+                Check(Same(part,archived.Part),$"{prior.Id}: keep the prior state exactly when recording a change.");
+            else Refinement.Preserve(part, replacement!, $"/{prior.Id}/{part.Key}");
+        }
     }
 
     public static void SelfTest()

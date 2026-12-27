@@ -2,7 +2,7 @@
 
 [Current declarative recipe](../../models/cn-cq-shibati-lantern-court.json) · [API contract](../../TRANSLATION.md) · [Regional preview](https://kds5601.github.io/earth/#shibati)
 
-An exterior study of the public pedestrian area in Chongqing, China. The contributor authorized publication of the model. The estimated WGS84 anchor identifies the public site. No source photographs, filenames, capture times, camera coordinates, people or interiors are included. The [district reference](https://gochina.com.tw/chongqing-shibati/) helps identify the place. Its media are not part of this model.
+An exterior study of the public pedestrian area in Chongqing, China. The contributor authorized publication of the model. The estimated WGS84 anchor identifies the public site. The public model contains only the local capture day and order. No source photographs, filenames, exact capture times, camera coordinates, people or interiors are included. The [district reference](https://gochina.com.tw/chongqing-shibati/) helps identify the place. Its media are not part of this model.
 
 The area is approximately 45 × 45 metres. Scale, alignment, elevations, sign lettering, vegetation, stalls, hidden sides, spacing and connection between the cliff and court are estimates. The three abstract view labels describe the downhill view, gallery and close sign view. Regions locate visible features and do not quantify measurement accuracy. The analytical model reproduces the shape of 120 lantern bodies. The three surface patterns are synthetic. Model code is distributed under the [project license](../../LICENSE).
 

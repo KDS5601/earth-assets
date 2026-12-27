@@ -16,6 +16,12 @@ sealed partial class Mesh
         return Math.Max(16, 4 * (int)Math.Ceiling(Math.PI / (4 * step)));
     }
 
+    public static int TrianglesFor(Part part) =>
+        part.Surface?.Indices.Length / 3 ?? part.Ellipsoids?.Sum(body => {
+            int n = Sections(body);
+            return n * (n - 2);
+        }) ?? 12;
+
     void Ellipsoid(double[] body, Vector3 origin, Matrix4x4 turn, Vector3 color)
     {
         int n = Sections(body), half = n / 2, start = Vertices;
@@ -131,13 +137,20 @@ sealed partial class Mesh
             views.Add(new { buffer=0, byteOffset=nb, byteLength=pixels.Length });
             nb += (pixels.Length+3)&~3;
         }
+        // glTF reorders primitives by finish. Keep a face-to-source map in
+        // the exported order so a renderer can distinguish observed surfaces.
+        var coverage = r.Parts?.GroupBy(p => p.Finish ?? "").SelectMany(group => group.Select(p => new {
+            key=p.Key, detail=p.Detail, views=p.Evidence?.Length ?? 0, triangles=TrianglesFor(p)
+        })).ToArray();
+        if (coverage != null && coverage.Sum(range => range.triangles) != Faces)
+            throw new InvalidDataException("Part ranges differ from exported geometry");
         var doc = new
         {
             asset = new { version = "2.0", generator = "Earth Assets" },
             scene = 0,
             scenes = new[] { new { nodes = new[] { 0 } } },
             nodes = new[]{new {name=r.Id,mesh=0,extras=new {
-                id=r.Id,version=r.Version,unit="m",kind=r.Kind,lat=r.Lat,lon=r.Lon,km=r.Km,tile=r.Tile,
+                id=r.Id,version=r.Version,unit="m",kind=r.Kind,lat=r.Lat,lon=r.Lon,km=r.Km,tile=r.Tile,coverage,
                 axes=r.Kind=="planet"?"ECEF X,Z,-Y":"east,up,south",source=r.Source,sourceUrl=r.SourceUrl,license=r.License}}},
             meshes = new[] { new { primitives } }, materials,
             images = images.Count > 0 ? images : null, textures = textures.Count > 0 ? textures : null,

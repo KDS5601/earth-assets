@@ -17,6 +17,10 @@ Open the [catalog](https://raw.githubusercontent.com/KDS5601/earth-assets/main/c
 
 The [static Shibati preview](https://kds5601.github.io/earth/#shibati) is published separately. The editable model contains local geometry, anonymous references and procedural finishes. No photographs are distributed.
 
+## Review and history
+
+See the [observation example](examples/observations.json) and [time and review contract](TRANSLATION.md#capture-metadata-and-previous-appearances). The review operation compares submitted metadata and geometry. The original photos remain local.
+
 ## Translate AI-authored code
 
 An AI can interpret an authorized photo and write a recipe that a separate tool translates into GLB or OBJ. See the [v1 contract and examples](TRANSLATION.md) and [local OpenAPI document](translate.openapi.json). Send JSON only. The public GET endpoints do not accept translation requests.
