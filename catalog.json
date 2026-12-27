@@ -64,6 +64,90 @@
       "lon": 106.5698,
       "recipe": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/models/cn-cq-shibati-lantern-court.json",
       "path": "models/cn-cq-shibati-lantern-court.json"
+    },
+    {
+      "version": 1,
+      "id": "kr-seoul-park-dolgorae",
+      "kind": "building",
+      "title": "서울함공원 · 돌고래급 잠수정 단면",
+      "title_en": "Seoul Battleship Park · Dolgorae cutaway",
+      "unit": "m",
+      "lat": 37.5532,
+      "lon": 126.89758,
+      "recipe": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/models/kr-seoul-park-dolgorae.json",
+      "path": "models/kr-seoul-park-dolgorae.json"
+    },
+    {
+      "version": 1,
+      "id": "kr-seoul-park-foredeck",
+      "kind": "building",
+      "title": "서울함공원 · 서울함 앞갑판과 함교",
+      "title_en": "Seoul Battleship Park · Seoul foredeck and bridge",
+      "unit": "m",
+      "lat": 37.5532,
+      "lon": 126.89758,
+      "recipe": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/models/kr-seoul-park-foredeck.json",
+      "path": "models/kr-seoul-park-foredeck.json"
+    },
+    {
+      "version": 1,
+      "id": "kr-seoul-park-wheelhouse",
+      "kind": "building",
+      "title": "서울함공원 · 조타실 전시",
+      "title_en": "Seoul Battleship Park · Wheelhouse study",
+      "unit": "m",
+      "lat": 37.5532,
+      "lon": 126.89758,
+      "recipe": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/models/kr-seoul-park-wheelhouse.json",
+      "path": "models/kr-seoul-park-wheelhouse.json"
+    },
+    {
+      "version": 1,
+      "id": "kr-seoul-park-berth",
+      "kind": "building",
+      "title": "서울함공원 · 수병 침실 전시",
+      "title_en": "Seoul Battleship Park · Berthing exhibit",
+      "unit": "m",
+      "lat": 37.5532,
+      "lon": 126.89758,
+      "recipe": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/models/kr-seoul-park-berth.json",
+      "path": "models/kr-seoul-park-berth.json"
+    },
+    {
+      "version": 1,
+      "id": "kr-seoul-park-radio",
+      "kind": "building",
+      "title": "서울함공원 · 통신대 전시",
+      "title_en": "Seoul Battleship Park · Radio desk study",
+      "unit": "m",
+      "lat": 37.5532,
+      "lon": 126.89758,
+      "recipe": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/models/kr-seoul-park-radio.json",
+      "path": "models/kr-seoul-park-radio.json"
+    },
+    {
+      "version": 1,
+      "id": "kr-seoul-park-gauges",
+      "kind": "building",
+      "title": "서울함공원 · 기관 제어반 전시",
+      "title_en": "Seoul Battleship Park · Instrument gallery",
+      "unit": "m",
+      "lat": 37.5532,
+      "lon": 126.89758,
+      "recipe": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/models/kr-seoul-park-gauges.json",
+      "path": "models/kr-seoul-park-gauges.json"
+    },
+    {
+      "version": 1,
+      "id": "kr-seoul-park-plotting",
+      "kind": "building",
+      "title": "서울함공원 · 전탐실 전시",
+      "title_en": "Seoul Battleship Park · Plotting room study",
+      "unit": "m",
+      "lat": 37.5532,
+      "lon": 126.89758,
+      "recipe": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/models/kr-seoul-park-plotting.json",
+      "path": "models/kr-seoul-park-plotting.json"
     }
   ]
 }
