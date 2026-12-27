@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Earth model translation API",
-    "version": "1.0.0",
-    "description": "A consumer-run, stateless C# interpreter for Earth model code. Author the recipe with your own AI. This service does not receive photographs, execute generated scripts or publish to Git."
+    "version": "1.2.0",
+    "description": "A consumer-run, stateless C# interpreter for Earth model code. Author the recipe with your own AI. This service does not receive photographs, execute generated scripts or publish to Git. Use keyed refinement for observed building parts. Full detail is the default. Up to 128 MiB per source model. Generate a separate flat PNG for web exploration. Rejects image and multipart bodies and checks text fields for embedded binary data."
   },
   "servers": [
     {
@@ -70,7 +70,7 @@
             }
           },
           "413": {
-            "description": "Request exceeds 1 MiB",
+            "description": "Request exceeds local size limit.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -81,7 +81,7 @@
                   "status": 413,
                   "code": "payload_too_large",
                   "pointer": "",
-                  "detail": "The local v1 service accepts up to 1048576 bytes."
+                  "detail": "This local operation accepts up to 134217728 bytes."
                 }
               }
             }
@@ -160,7 +160,7 @@
                 "schema": {
                   "type": "string",
                   "format": "binary",
-                  "description": "GLB 2.0 with vertex colors, normals and provenance in node extras."
+                  "description": "GLB 2.0 in metres with original triangles, sampled analytic curves, vertex colors, normals and optional embedded procedural finishes."
                 }
               },
               "model/obj": {
@@ -189,7 +189,7 @@
             }
           },
           "413": {
-            "description": "Request exceeds 1 MiB",
+            "description": "Request exceeds local size limit.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -200,7 +200,335 @@
                   "status": 413,
                   "code": "payload_too_large",
                   "pointer": "",
-                  "detail": "The local v1 service accepts up to 1048576 bytes."
+                  "detail": "This local operation accepts up to 134217728 bytes."
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Body is not uncompressed UTF-8 JSON",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 415,
+                  "code": "unsupported_media_type",
+                  "pointer": "",
+                  "detail": "Send uncompressed UTF-8 application/json model code."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid model or geometry",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 422,
+                  "code": "invalid_recipe",
+                  "pointer": "/unit",
+                  "detail": "Convert lengths to metres and set unit to m."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/refine": {
+      "post": {
+        "operationId": "refineModel",
+        "summary": "Refine observed parts of one building model",
+        "description": "Send the complete current model, matching ID and revision, plus keyed updates or additions. Limit is twice the configured model size plus 64 KiB. Returns the validated next revision, preserving recorded observations and other parts. Stateless, no publication.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Refinement"
+              },
+              "example": {
+                "modelId": "example-building",
+                "baseVersion": 1,
+                "model": {
+                  "id": "example-building",
+                  "title": "Synthetic exterior block",
+                  "kind": "building",
+                  "unit": "m",
+                  "version": 1,
+                  "scope": "exterior",
+                  "lat": 0,
+                  "lon": 0,
+                  "parts": [
+                    {
+                      "key": "masonry",
+                      "center": [
+                        0,
+                        0,
+                        4
+                      ],
+                      "size": [
+                        10,
+                        12,
+                        8
+                      ],
+                      "color": "#7e786a"
+                    },
+                    {
+                      "key": "gable",
+                      "center": [
+                        0,
+                        -6,
+                        8
+                      ],
+                      "size": [
+                        10,
+                        0.1,
+                        2
+                      ],
+                      "color": "#52565a"
+                    }
+                  ],
+                  "license": "Test geometry only",
+                  "source": "Synthetic, no real address",
+                  "sourceUrl": "https://github.com/KDS5601/earth-assets/tree/main/examples"
+                },
+                "updates": [
+                  {
+                    "key": "gable",
+                    "center": [
+                      0,
+                      -6,
+                      8
+                    ],
+                    "detail": 1,
+                    "evidence": [
+                      {
+                        "view": "v1",
+                        "rect": [
+                          0.12,
+                          0.1,
+                          0.88,
+                          0.45
+                        ],
+                        "imageSize": [
+                          4000,
+                          3000
+                        ]
+                      }
+                    ],
+                    "surface": {
+                      "vertices": [
+                        -5,
+                        0,
+                        0,
+                        5,
+                        0,
+                        0,
+                        0,
+                        0,
+                        2
+                      ],
+                      "indices": [
+                        0,
+                        1,
+                        2
+                      ]
+                    }
+                  }
+                ],
+                "additions": [
+                  {
+                    "key": "sill",
+                    "center": [
+                      0,
+                      -6.12,
+                      7.96
+                    ],
+                    "size": [
+                      10.2,
+                      0.26,
+                      0.14
+                    ],
+                    "color": "#b28c6c",
+                    "detail": 2,
+                    "evidence": [
+                      {
+                        "view": "v1",
+                        "rect": [
+                          0.1,
+                          0.43,
+                          0.9,
+                          0.48
+                        ],
+                        "imageSize": [
+                          4000,
+                          3000
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Verified next recipe accepted by validate and translate.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Model"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed JSON, duplicate field or invalid format",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 400,
+                  "code": "invalid_json",
+                  "pointer": "",
+                  "detail": "Expected JSON with unique object keys and at most 32 nested levels."
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Resolve the conflicting revision or evidence before retrying.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 409,
+                  "code": "revision_conflict",
+                  "pointer": "/baseVersion",
+                  "detail": "Check the supplied model revision and retry against the latest copy."
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request exceeds local size limit.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 413,
+                  "code": "payload_too_large",
+                  "pointer": "",
+                  "detail": "This local operation accepts up to 268500992 bytes."
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Body is not uncompressed UTF-8 JSON",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 415,
+                  "code": "unsupported_media_type",
+                  "pointer": "",
+                  "detail": "Send uncompressed UTF-8 application/json model code."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid model or geometry",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 422,
+                  "code": "invalid_recipe",
+                  "pointer": "/unit",
+                  "detail": "Convert lengths to metres and set unit to m."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/preview": {
+      "post": {
+        "operationId": "renderPreview",
+        "summary": "Bake a lightweight PNG locally without publishing",
+        "description": "Pre-rendering only. The explorer uses static images. Source geometry and generated material maps stay in the authoring environment.",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/ModelInput"
+        },
+        "responses": {
+          "200": {
+            "description": "1280 × 896 opaque RGB PNG. Contains only pixels, ready to review for web publication.",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed JSON, duplicate field or invalid format",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 400,
+                  "code": "invalid_json",
+                  "pointer": "",
+                  "detail": "Expected JSON with unique object keys and at most 32 nested levels."
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request exceeds local size limit.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 413,
+                  "code": "payload_too_large",
+                  "pointer": "",
+                  "detail": "This local operation accepts up to 134217728 bytes."
                 }
               }
             }
@@ -246,7 +574,7 @@
   "components": {
     "schemas": {
       "Model": {
-        "title": "Earth model code v1",
+        "title": "Earth model code v1.2",
         "type": "object",
         "additionalProperties": false,
         "required": [
@@ -267,10 +595,12 @@
           "title": {
             "type": "string",
             "minLength": 1,
-            "pattern": "\\S"
+            "pattern": "\\S",
+            "maxLength": 512
           },
           "title_en": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 512
           },
           "kind": {
             "enum": [
@@ -309,7 +639,8 @@
               1080,
               2160
             ],
-            "type": "integer"
+            "type": "integer",
+            "default": 2160
           },
           "km": {
             "type": "number",
@@ -328,18 +659,21 @@
           "source": {
             "type": "string",
             "minLength": 1,
-            "pattern": "\\S"
+            "pattern": "\\S",
+            "maxLength": 4096
           },
           "sourceUrl": {
             "type": "string",
             "format": "uri",
             "pattern": "^https://[^\\s/@?#]+(?:[/?#][^\\s]*)?$",
-            "description": "Public evidence reference, never fetched by the translator."
+            "description": "Public evidence reference, never fetched by the translator.",
+            "maxLength": 2048
           },
           "license": {
             "type": "string",
             "minLength": 1,
-            "pattern": "\\S"
+            "pattern": "\\S",
+            "maxLength": 2048
           },
           "width": {
             "type": "number",
@@ -366,13 +700,12 @@
           "parts": {
             "type": "array",
             "minItems": 1,
-            "maxItems": 2048,
+            "maxItems": 8192,
             "items": {
               "type": "object",
               "additionalProperties": false,
               "required": [
-                "center",
-                "size"
+                "center"
               ],
               "properties": {
                 "center": {
@@ -384,7 +717,7 @@
                   },
                   "minItems": 3,
                   "maxItems": 3,
-                  "description": "Box centre, [east, north, up] in metres."
+                  "description": "Pivot [east, north, up] in metres. For a box this is its centre."
                 },
                 "size": {
                   "type": "array",
@@ -401,9 +734,253 @@
                   "type": "number",
                   "description": "Degrees counterclockwise around the up axis.",
                   "default": 0
+                },
+                "key": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+                  "description": "Stable part key, unique within the model. Required for refinement."
+                },
+                "detail": {
+                  "type": "integer",
+                  "enum": [
+                    0,
+                    1,
+                    2
+                  ],
+                  "default": 0,
+                  "description": "0 inferred, 1 visible profile, 2 detailed visible features. No survey accuracy implied."
+                },
+                "evidence": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 128,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "view",
+                      "rect"
+                    ],
+                    "properties": {
+                      "view": {
+                        "type": "string",
+                        "pattern": "^v[1-9][0-9]{0,7}$",
+                        "description": "Opaque photo token. Keep stable and unique per part."
+                      },
+                      "rect": {
+                        "type": "array",
+                        "minItems": 4,
+                        "maxItems": 4,
+                        "items": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "description": "Upright normalized left, top, right, bottom with positive area and top-left origin."
+                      },
+                      "imageSize": {
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1000000
+                        },
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "description": "Optional original width and height in upright pixels. Use one size per view. Estimate feature sampling from rect × imageSize, without upsampling."
+                      }
+                    }
+                  }
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[a-fA-F0-9]{6}$",
+                  "description": "sRGB color for GLB vertices."
+                },
+                "surface": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "vertices",
+                    "indices"
+                  ],
+                  "properties": {
+                    "vertices": {
+                      "type": "array",
+                      "minItems": 9,
+                      "maxItems": 12000000,
+                      "items": {
+                        "type": "number",
+                        "minimum": -1000000,
+                        "maximum": 1000000
+                      },
+                      "description": "Flat XYZ triples in metres relative to center, before yaw. Split at hard edges."
+                    },
+                    "indices": {
+                      "type": "array",
+                      "minItems": 3,
+                      "maxItems": 12000000,
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 3999999
+                      },
+                      "description": "Zero-based index triples with counterclockwise fronts. Use every vertex."
+                    }
+                  },
+                  "description": "Explicit triangles are preserved without simplification. Model-wide limits include generated geometry."
+                },
+                "ellipsoids": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 8192,
+                  "description": "Analytic ellipsoids. Each row is [east, north, up, east radius, north radius, up radius] in local metres before yaw. Principal-circle chord deviation ≤ 0.1 mm in the generator, independent of observation quality.",
+                  "items": {
+                    "type": "array",
+                    "minItems": 6,
+                    "maxItems": 6,
+                    "prefixItems": [
+                      {
+                        "type": "number",
+                        "minimum": -1000000,
+                        "maximum": 1000000
+                      },
+                      {
+                        "type": "number",
+                        "minimum": -1000000,
+                        "maximum": 1000000
+                      },
+                      {
+                        "type": "number",
+                        "minimum": -1000000,
+                        "maximum": 1000000
+                      },
+                      {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 16
+                      },
+                      {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 16
+                      },
+                      {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 16
+                      }
+                    ]
+                  }
+                },
+                "finish": {
+                  "type": "string",
+                  "enum": [
+                    "brick",
+                    "timber",
+                    "stone"
+                  ],
+                  "description": "Opt-in procedural appearance for boxes or explicit surfaces. GLB embeds an 8192 × 8192 tile per finish, repeated every 4.096 metres, with generated planar UVs. No photos or URLs."
                 }
-              }
-            }
+              },
+              "oneOf": [
+                {
+                  "required": [
+                    "size"
+                  ],
+                  "not": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "surface"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "ellipsoids"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "required": [
+                    "key",
+                    "surface"
+                  ],
+                  "not": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "size"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "ellipsoids"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "required": [
+                    "key",
+                    "ellipsoids"
+                  ],
+                  "not": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "size"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "surface"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "finish"
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ],
+              "allOf": [
+                {
+                  "if": {
+                    "required": [
+                      "detail"
+                    ],
+                    "properties": {
+                      "detail": {
+                        "enum": [
+                          1,
+                          2
+                        ]
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "key",
+                      "evidence"
+                    ]
+                  },
+                  "else": {
+                    "not": {
+                      "required": [
+                        "evidence"
+                      ]
+                    }
+                  }
+                }
+              ]
+            },
+            "description": "Source geometry. Up to four million total vertices and four million triangles per building, including generated shapes."
           }
         },
         "oneOf": [
@@ -414,9 +991,6 @@
                 "type": "string"
               }
             },
-            "required": [
-              "segments"
-            ],
             "type": "object",
             "propertyNames": {
               "enum": [
@@ -602,6 +1176,40 @@
                 }
               }
             }
+          },
+          "observations": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "inferred",
+              "outline",
+              "detailed",
+              "multiView",
+              "views"
+            ],
+            "properties": {
+              "inferred": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "outline": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "detailed": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "multiView": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "views": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "description": "Keyed building parts only. multiView overlaps outline or detailed."
           }
         },
         "required": [
@@ -638,7 +1246,8 @@
               400,
               413,
               415,
-              422
+              422,
+              409
             ]
           },
           "detail": {
@@ -655,7 +1264,13 @@
               "invalid_kind",
               "unexpected_field",
               "required",
-              "invalid_geometry"
+              "invalid_geometry",
+              "revision_conflict",
+              "detail_loss",
+              "evidence_conflict",
+              "no_new_evidence",
+              "duplicate_part",
+              "unknown_part"
             ]
           },
           "pointer": {
@@ -663,12 +1278,117 @@
             "description": "JSON Pointer to the invalid field, or the empty string for the whole request."
           }
         }
+      },
+      "Refinement": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "modelId",
+          "baseVersion",
+          "model"
+        ],
+        "properties": {
+          "modelId": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "baseVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483646
+          },
+          "model": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Model"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "building"
+                  }
+                }
+              }
+            ]
+          },
+          "updates": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8192,
+            "items": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Model/properties/parts/items"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "key",
+                    "detail",
+                    "evidence"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "enum": [
+                        1,
+                        2
+                      ]
+                    }
+                  }
+                }
+              ]
+            },
+            "description": "Full replacements with new evidence for known keys. Previous views and omitted color are retained."
+          },
+          "additions": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8192,
+            "items": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Model/properties/parts/items"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "key",
+                    "detail",
+                    "evidence"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "enum": [
+                        1,
+                        2
+                      ]
+                    }
+                  }
+                }
+              ]
+            },
+            "description": "Complete new parts with new keys."
+          }
+        },
+        "anyOf": [
+          {
+            "required": [
+              "updates"
+            ]
+          },
+          {
+            "required": [
+              "additions"
+            ]
+          }
+        ]
       }
     },
     "requestBodies": {
       "ModelInput": {
         "required": true,
-        "description": "Send the recipe object itself. Limit 1,048,576 bytes, unique JSON keys, UTF-8. No raw photos or scripts.",
+        "description": "One UTF-8 model with unique keys, up to 128 MiB. No raw photos or scripts.",
         "content": {
           "application/json": {
             "schema": {
@@ -759,16 +1479,82 @@
               "planet": {
                 "summary": "The published Earth model",
                 "value": {
-                  "version": 1,
+                  "version": 2,
                   "id": "earth-wgs84",
                   "kind": "planet",
                   "title": "지구 전체",
                   "title_en": "Earth",
                   "unit": "m",
-                  "segments": 1080,
+                  "segments": 2160,
                   "source": "NOAA NCEI ETOPO 2022 (Ice Surface, 60 arc seconds)",
                   "sourceUrl": "https://doi.org/10.25921/fd45-gt74",
                   "license": "NOAA ETOPO 2022, free use and redistribution. Not for legal use."
+                }
+              },
+              "detail": {
+                "summary": "A curved feature with a procedural brick base",
+                "value": {
+                  "id": "example-detail",
+                  "title": "Synthetic brick pedestal and round finial",
+                  "kind": "building",
+                  "unit": "m",
+                  "version": 1,
+                  "scope": "exterior",
+                  "lat": 0,
+                  "lon": 0,
+                  "parts": [
+                    {
+                      "key": "pier",
+                      "center": [
+                        0,
+                        0,
+                        1
+                      ],
+                      "size": [
+                        1.6,
+                        1.6,
+                        2
+                      ],
+                      "color": "#bc7963",
+                      "finish": "brick"
+                    },
+                    {
+                      "key": "cap",
+                      "center": [
+                        0,
+                        0,
+                        2.1
+                      ],
+                      "size": [
+                        1.8,
+                        1.8,
+                        0.2
+                      ],
+                      "color": "#ddd5c3"
+                    },
+                    {
+                      "key": "finial",
+                      "center": [
+                        0,
+                        0,
+                        2.2
+                      ],
+                      "ellipsoids": [
+                        [
+                          0,
+                          0,
+                          0.32,
+                          0.32,
+                          0.32,
+                          0.32
+                        ]
+                      ],
+                      "color": "#ca9862"
+                    }
+                  ],
+                  "license": "Test geometry only",
+                  "source": "Synthetic, no real address",
+                  "sourceUrl": "https://github.com/KDS5601/earth-assets/tree/main/examples"
                 }
               }
             }

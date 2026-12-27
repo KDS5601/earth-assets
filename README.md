@@ -10,13 +10,18 @@ Open the [catalog](https://raw.githubusercontent.com/KDS5601/earth-assets/main/c
 
 | Model | Source | Extent |
 |---|---|---|
-| Earth | [earth-wgs84](models/earth-wgs84.json) | 582,122 vertices, WGS84, glTF X/Y/Z = ECEF X/Z/−Y |
+| Earth | [earth-wgs84](models/earth-wgs84.json) | 2,330,642 vertices, WGS84, glTF X/Y/Z = ECEF X/Z/−Y |
 | Seoul | [seoul-terrain](models/seoul-terrain.json) | 100 × 100 km |
 | Hallasan | [halla-terrain](models/halla-terrain.json) | 50 × 50 km |
+| Chongqing Shibati | [Lantern court](models/cn-cq-shibati-lantern-court.json) | Approximate 45 × 45 m exterior, [authoring source](authoring/shibati/README.md) |
+
+The [static Shibati preview](https://kds5601.github.io/earth/#shibati) is published separately. The editable model contains local geometry, anonymous references and procedural finishes. No photographs are distributed.
 
 ## Translate AI-authored code
 
 An AI can interpret an authorized photo and write a recipe that a separate tool translates into GLB or OBJ. See the [v1 contract and examples](TRANSLATION.md) and [local OpenAPI document](translate.openapi.json). Send JSON only. The public GET endpoints do not accept translation requests.
+
+[Refine a photographed feature](TRANSLATION.md#refine-a-photographed-feature) with stable part keys, detailed surfaces and evidence regions. See the [incremental update example](examples/refine.json).
 
 ## Build locally
 
@@ -30,7 +35,7 @@ dotnet out/Earth.dll build halla-terrain
 dotnet out/Earth.dll region 37.49227 127.00524 50
 ```
 
-The last example builds a square 50 km across. Results go to `out/glb/v1/`. A custom region replaces the previous `custom-region.glb`. Run `build` without an ID to build everything. Run `serve` for the read and translation APIs at `http://127.0.0.1:5192`. The server cannot write to Git. Use a branch and pull request to contribute.
+The last example builds a square 50 km across. Results go to `out/glb/v<model-version>/`. A custom region replaces the previous `custom-region.glb`. Run `build` without an ID to build everything. Run `serve` for the read and translation APIs at `http://127.0.0.1:5192`. The server cannot write to Git. Use a branch and pull request to contribute.
 
 ## Contributing from photos and observations
 

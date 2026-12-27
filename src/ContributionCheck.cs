@@ -143,6 +143,17 @@ static class ContributionCheck
             if (!Changed(id, previous, code)) continue;
             changedIds.Add(id);
             var model = models[id];
+            if (previous?["kind"]?.GetValue<string>() == "building")
+            {
+                using var doc = JsonDocument.Parse(previous.ToJsonString(), Translation.DocumentOptions);
+                var prior = Recipe.Parse(doc.RootElement);
+                var current = model.Parts!.Where(p => p.Key != null).ToDictionary(p => p.Key!);
+                foreach (var part in prior.Parts!.Where(p => p.Detail > 0))
+                {
+                    Check(current.TryGetValue(part.Key!, out var replacement), $"{id}: missing observed part {part.Key}.");
+                    Refinement.Preserve(part, replacement!, $"/{id}/{part.Key}");
+                }
+            }
             string old = previous is null ? "new" : $"v{previous["version"]}";
             notes.Add($"- {id} ({model.Kind}) {old} → v{model.Version}");
             if (previous is not null && (!JsonNode.DeepEquals(previous["lat"], code["lat"]) || !JsonNode.DeepEquals(previous["lon"], code["lon"])))

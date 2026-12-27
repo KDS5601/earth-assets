@@ -16,6 +16,10 @@
 5. Validate the file locally and run the test command. Keep meshes and build output out of Git. Keep provisional examples out of the catalog.
 6. When authorized to contribute, use a branch or fork and a pull request. Include provenance, bounds, permissions and checks in the PR. Do not approve or merge your own changes. The maintainer publishes a separate pre-rendered preview after review.
 
+## Additional photographs
+
+Read the current model and [refinement contract](TRANSLATION.md#refine-a-photographed-feature). Assign opaque view tokens and identify visible regions in the upright frame. Keep inferred surfaces separate from observed ones. Prioritize readable details at the native resolution and verify depth with independent evidence. Retain previous observations and stable part keys. Use the local refinement endpoint or CLI and inspect the result before proposing a change. Never use photo counts or triangle counts as proof of dimensional accuracy.
+
 ## Review of incoming pull requests
 
 - When the maintainer asks for a review, follow [REVIEW.md](REVIEW.md). Report the base and head SHAs, automated checks, evidence, risks and decision. A review request alone does not authorize merging. Recheck the result for new commits.

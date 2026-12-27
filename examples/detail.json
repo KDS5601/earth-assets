@@ -1,0 +1,63 @@
+{
+  "id": "example-detail",
+  "title": "Synthetic brick pedestal and round finial",
+  "kind": "building",
+  "unit": "m",
+  "version": 1,
+  "scope": "exterior",
+  "lat": 0,
+  "lon": 0,
+  "parts": [
+    {
+      "key": "pier",
+      "center": [
+        0,
+        0,
+        1
+      ],
+      "size": [
+        1.6,
+        1.6,
+        2
+      ],
+      "color": "#bc7963",
+      "finish": "brick"
+    },
+    {
+      "key": "cap",
+      "center": [
+        0,
+        0,
+        2.1
+      ],
+      "size": [
+        1.8,
+        1.8,
+        0.2
+      ],
+      "color": "#ddd5c3"
+    },
+    {
+      "key": "finial",
+      "center": [
+        0,
+        0,
+        2.2
+      ],
+      "ellipsoids": [
+        [
+          0,
+          0,
+          0.32,
+          0.32,
+          0.32,
+          0.32
+        ]
+      ],
+      "color": "#ca9862"
+    }
+  ],
+  "license": "Test geometry only",
+  "source": "Synthetic, no real address",
+  "sourceUrl": "https://github.com/KDS5601/earth-assets/tree/main/examples"
+}

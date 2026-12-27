@@ -51,11 +51,34 @@ switch (args.FirstOrDefault() ?? "list")
         var patch = models["seoul-terrain"] with { Id = "custom-region", Title = "Local terrain", Title_en = "Local terrain", Lat = lat, Lon = lon, Km = size };
         Build(patch); break;
     case "validate" when args.Length == 2:
+    case "preview" when args.Length == 3:
     case "translate" when args.Length == 3:
+    case "refine" when args.Length is 3 or 4:
         try
         {
-            var draft = Parse(File.ReadAllText(args[1]));
+            using var request = JsonDocument.Parse(File.ReadAllBytes(args[1]), Translation.DocumentOptions);
+            using var edits = args.Length == 4 ? JsonDocument.Parse(File.ReadAllBytes(args[2]), Translation.DocumentOptions) : null;
+            var draft = edits != null ? Refinement.Apply(edits.RootElement, request.RootElement)
+                : args[0] == "refine" ? Refinement.Apply(request.RootElement) : Recipe.Parse(request.RootElement);
             var mesh = Translation.Prepare(draft);
+            if (args[0] == "refine")
+            {
+                if (!args[^1].EndsWith(".json", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("Use a .json output path.");
+                await using var output = new FileStream(args[^1], FileMode.CreateNew, FileAccess.Write);
+                await JsonSerializer.SerializeAsync(output, draft, Recipe.Options);
+            }
+            if (args[0] == "preview")
+            {
+                if (args[2] != "-" && !args[2].EndsWith(".png", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("Use a .png output path or - for stdout.");
+                var bytes = Preview.Render(mesh, draft);
+                if (args[2] == "-")
+                {
+                    await Console.OpenStandardOutput().WriteAsync(bytes);
+                    break;
+                }
+                await using var output = new FileStream(args[2], FileMode.CreateNew, FileAccess.Write);
+                await output.WriteAsync(bytes);
+            }
             if (args[0] == "translate")
             {
                 var format = Path.GetExtension(args[2]).ToLowerInvariant();
@@ -105,17 +128,22 @@ switch (args.FirstOrDefault() ?? "list")
     case "test-api":
         var testing = args[0] == "test-api";
         var host = WebApplication.CreateBuilder(Array.Empty<string>());
-        int port = args.Length == 2 ? int.Parse(args[1]) : 5192;
+        bool large = !testing && args[^1] == "--large";
+        // --large remains a compatible alias for the full-detail default.
+        long limit = Translation.BodyLimit;
+        int argumentCount = args.Length - (large ? 1 : 0);
+        if (argumentCount > 2) throw new ArgumentException("serve [PORT] [--large]");
+        int port = argumentCount == 2 ? int.Parse(args[1]) : 5192;
         if (port < 1 || port > 65535) throw new ArgumentOutOfRangeException(nameof(port));
         if (testing) host.Logging.ClearProviders();
         host.WebHost.UseUrls($"http://127.0.0.1:{(testing ? 0 : port)}");
-        host.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = Translation.BodyLimit);
+        host.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = Translation.RefineLimit(limit));
         var app = host.Build();
         app.MapGet("/catalog.json", () => Results.Text(catalog, "application/json"));
         app.MapGet("/models/{id}.json", (string id) => files.TryGetValue(id, out var body) ? Results.Text(body, "application/json") : Results.NotFound());
         app.MapGet("/model.schema.json", () => Results.Text(File.ReadAllText("model.schema.json"), "application/json"));
         app.MapGet("/openapi.json", () => Results.Text(File.ReadAllText("openapi.json"), "application/json"));
-        Translation.Map(app);
+        Translation.Map(app, limit);
         if (testing)
         {
             await app.StartAsync();
@@ -125,6 +153,6 @@ switch (args.FirstOrDefault() ?? "list")
         else app.Run();
         break;
     default:
-        Console.Error.WriteLine("Earth list | get ID | build [ID] | region LAT LON KM | validate FILE | translate FILE OUTPUT.glb|OUTPUT.obj | check-pr BASE_SHA | test | test-api | serve [PORT]");
+        Console.Error.WriteLine("Earth list | get ID | build [ID] | region LAT LON KM | validate FILE | preview FILE OUTPUT.png|- | translate FILE OUTPUT.glb|OUTPUT.obj | refine [MODEL] REQUEST OUTPUT.json | check-pr BASE_SHA | test | test-api | serve [PORT] [--large]");
         Environment.ExitCode = 2; break;
 }

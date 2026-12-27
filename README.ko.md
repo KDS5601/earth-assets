@@ -8,13 +8,18 @@
 
 GPT는 GitHub 연결을 통해 `KDS5601/earth-assets`의 [목록](https://raw.githubusercontent.com/KDS5601/earth-assets/main/catalog.json)을 읽고 필요한 항목의 `path`를 조회할 수 있습니다. GitHub 연결 없이도 [OpenAPI 명세](https://raw.githubusercontent.com/KDS5601/earth-assets/main/openapi.json)의 공개 읽기 주소를 사용할 수 있습니다. 코드 실행이 가능한 환경에서는 같은 커밋의 생성기와 자료를 함께 사용합니다.
 
-- [지구 전체](models/earth-wgs84.json) · 정점 582,122개
+- [지구 전체](models/earth-wgs84.json) · 정점 2,330,642개
 - [서울 주변](models/seoul-terrain.json) · 100 × 100 km
 - [한라산 주변](models/halla-terrain.json) · 50 × 50 km
+- [충칭 스바티 등롱 광장](models/cn-cq-shibati-lantern-court.json) · 약 45 × 45m 외관 시안 · [작도 코드](authoring/shibati/README.md)
+
+[웹 미리보기](https://kds5601.github.io/earth/#shibati)는 별도로 배포합니다. 편집용 모델에는 형상과 익명 근거 영역, 절차적 재질이 들어갑니다. 사진은 배포하지 않습니다.
 
 ## AI가 작성한 모델 코드 변환
 
 사용자의 AI가 허가받은 사진을 해석해 모델 명세를 작성합니다. 제작자는 이 JSON을 [v1 변환 규격](TRANSLATION.ko.md)에 따라 검증하고 GLB 또는 OBJ로 변환할 수 있습니다. [로컬 OpenAPI 명세](translate.openapi.json)를 제공합니다. 사진은 보내지 않습니다.
+
+추가 사진이 있으면 [부품별 보정 방법](TRANSLATION.ko.md#사진을-추가하며-같은-부품-고치기)을 따라 기존 부품의 근거를 유지하며 다음 버전을 만듭니다. [수정 예제](examples/refine.json)는 건물 외벽의 상세 메시와 사진 영역을 기록합니다.
 
 ## 특정 모델만 생성하기
 
@@ -28,7 +33,7 @@ dotnet out/Earth.dll build halla-terrain
 dotnet out/Earth.dll region 37.49227 127.00524 50
 ```
 
-마지막 명령은 위도, 경도, 한 변의 길이(km)를 받아 서초동 대법원 주변 50 km 지형을 생성합니다. 건물은 포함하지 않습니다. 결과는 `out/glb/v1/`에 저장되며 사용자 지정 구역은 `custom-region.glb`를 교체합니다. `build` 뒤에 ID를 생략하면 등록된 모델을 전부 생성합니다. `serve`로 `http://127.0.0.1:5192`에서 조회와 변환 API를 실행할 수 있습니다. GitHub Raw는 조회만 지원합니다.
+마지막 명령은 위도, 경도, 한 변의 길이(km)를 받아 서초동 대법원 주변 50 km 지형을 생성합니다. 건물은 포함하지 않습니다. 결과는 `out/glb/v<모델 버전>/`에 저장되며 사용자 지정 구역은 `custom-region.glb`를 교체합니다. `build` 뒤에 ID를 생략하면 등록된 모델을 전부 생성합니다. `serve`로 `http://127.0.0.1:5192`에서 조회와 변환 API를 실행할 수 있습니다. GitHub Raw는 조회만 지원합니다.
 
 ## 다른 AI와 공동 작업하기
 

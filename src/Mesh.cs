@@ -1,10 +1,8 @@
 using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Numerics;
-using System.Runtime.InteropServices;
-using System.Text.Json;
 
-sealed class Mesh
+sealed partial class Mesh
 {
     readonly List<Vector3> positions = new(), colors = new();
     readonly List<int> triangles = new();
@@ -13,6 +11,8 @@ sealed class Mesh
     public Vector3 Min => positions.Aggregate(Vector3.Min);
     public Vector3 Max => positions.Aggregate(Vector3.Max);
     public IReadOnlyList<Vector3> Positions => positions;
+    internal IReadOnlyList<Vector3> Colors => colors;
+    internal IReadOnlyList<int> Indices => triangles;
 
     static short[] Grid(string name, int width, int height, int rows)
     {
@@ -94,10 +94,39 @@ sealed class Mesh
 
     void Buildings(Recipe recipe)
     {
-        foreach (var part in recipe.Parts!)
+        for (int partIndex = 0; partIndex < recipe.Parts!.Length; partIndex++)
         {
-            var size = Point(part.Size); var center = Point(part.Center);
+            var part = recipe.Parts[partIndex];
+            var color = Linear(part.Color == null ? 0xd8d2c4 : Convert.ToInt32(part.Color[1..], 16));
+            var center = Point(part.Center);
             var turn = Matrix4x4.CreateRotationY((float)((part.Yaw % 360) * Math.PI / 180));
+            if (part.Finish != null)
+                finishes.Add(new FinishRange(part.Finish, Vertices, part.Surface?.Vertices.Length / 3 ?? 24,
+                    triangles.Count, part.Surface?.Indices.Length ?? 36, Matrix4x4.Transpose(turn), center));
+            if (part.Ellipsoids is { } bodies)
+            {
+                foreach (var body in bodies) Ellipsoid(body, center, turn, color);
+                continue;
+            }
+            if (part.Surface is { } s)
+            {
+                int start = Vertices;
+                for (int j = 0; j < s.Vertices.Length; j += 3)
+                {
+                    var v = new Vector3((float)s.Vertices[j], (float)s.Vertices[j+2], -(float)s.Vertices[j+1]);
+                    Vertex(center + Vector3.Transform(v, turn), color);
+                }
+                for (int j = 0; j < s.Indices.Length; j += 3)
+                {
+                    int a = start + s.Indices[j], b = start + s.Indices[j+1], c = start + s.Indices[j+2];
+                    var normal = Vector3.Cross(positions[b]-positions[a], positions[c]-positions[a]);
+                    if (!(normal.LengthSquared() > 0) || !float.IsFinite(normal.LengthSquared()))
+                        throw new RecipeError("invalid_geometry", $"/parts/{partIndex}/surface/indices/{j}", "Collapsed surface triangle.");
+                    Triangle(a,b,c);
+                }
+                continue;
+            }
+            var size = Point(part.Size!);
             var vertices = new Vector3[8];
             for (int i = 0; i < 8; i++)
             {
@@ -108,7 +137,7 @@ sealed class Mesh
             foreach (var side in sides)
             {
                 int k = Vertices;
-                foreach (var i in side) Vertex(vertices[i], Linear(0xd8d2c4));
+                foreach (var i in side) Vertex(vertices[i], color);
                 Quad(k, k + 1, k + 2, k + 3);
             }
         }
@@ -167,43 +196,6 @@ sealed class Mesh
         return checkedNormals = normals;
     }
 
-    public byte[] Glb(Recipe r)
-    {
-        var normals = Normals();
-        int stride = Vertices * 12, ib = triangles.Count * 4, nb = 3 * stride + ib;
-        object View(int offset, int bytes, int target = 34962) => new { buffer = 0, byteOffset = offset, byteLength = bytes, target };
-        object V(int id) => new { bufferView = id, componentType = 5126, count = Vertices, type = "VEC3" };
-        float[] Vec(Vector3 v) => [v.X, v.Y, v.Z];
-        var doc = new
-        {
-            asset = new { version = "2.0", generator = "Earth Assets" },
-            scene = 0,
-            scenes = new[] { new { nodes = new[] { 0 } } },
-            nodes = new[]{new {name=r.Id,mesh=0,extras=new {
-             id=r.Id,version=r.Version,unit="m",kind=r.Kind,lat=r.Lat,lon=r.Lon,km=r.Km,
-             axes=r.Kind=="planet"?"ECEF X,Z,-Y":"east,up,south",source=r.Source,sourceUrl=r.SourceUrl,license=r.License}}},
-            meshes = new[] { new { primitives = new[] { new { attributes = new { POSITION = 0, NORMAL = 1, COLOR_0 = 2 }, indices = 3, material = 0 } } } },
-            materials = new[] { new { doubleSided = true, pbrMetallicRoughness = new { metallicFactor = 0, roughnessFactor = 1 } } },
-            buffers = new[] { new { byteLength = nb } },
-            bufferViews = new[] { View(0, stride), View(stride, stride), View(2 * stride, stride), View(3 * stride, ib, 34963) },
-            accessors = new object[]{
-             new {bufferView=0,componentType=5126,count=Vertices,type="VEC3",min=Vec(Min),max=Vec(Max)},
-             V(1),V(2),new {bufferView=3,componentType=5125,count=triangles.Count,type="SCALAR"}}
-        };
-        if (!BitConverter.IsLittleEndian) throw new PlatformNotSupportedException();
-        var json = JsonSerializer.SerializeToUtf8Bytes(doc);
-        int padded = (json.Length + 3) & ~3, total = 28 + padded + nb;
-        using var stream = new MemoryStream(total); using var file = new BinaryWriter(stream);
-        file.Write(0x46546C67); file.Write(2); file.Write(total);
-        file.Write(padded); file.Write(0x4E4F534A); file.Write(json);
-        for (int i = json.Length; i < padded; i++) file.Write((byte)0x20);
-        file.Write(nb); file.Write(0x004E4942);
-        file.Write(MemoryMarshal.AsBytes(CollectionsMarshal.AsSpan(positions)));
-        file.Write(MemoryMarshal.AsBytes(normals.AsSpan()));
-        file.Write(MemoryMarshal.AsBytes(CollectionsMarshal.AsSpan(colors)));
-        file.Write(MemoryMarshal.AsBytes(CollectionsMarshal.AsSpan(triangles)));
-        return stream.GetBuffer();
-    }
     // Stream OBJ instead of keeping a second large text copy of the planet in memory.
     public async Task WriteObj(Stream output, Recipe r, CancellationToken ct)
     {

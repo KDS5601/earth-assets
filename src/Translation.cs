@@ -5,15 +5,18 @@ using Microsoft.Net.Http.Headers;
 // The read API is also hosted as static files. These operations are local to the consumer.
 static class Translation
 {
-    public const long BodyLimit = 1024 * 1024;
+    public const long BodyLimit = 128L * 1024 * 1024;
     public static readonly JsonDocumentOptions DocumentOptions = new() { AllowDuplicateProperties = false, MaxDepth = 32 };
+    public static long RefineLimit(long limit) => 2 * limit + 65536;
     static readonly SemaphoreSlim Slot = new(1, 1);
 
-    public static void Map(WebApplication app)
+    public static void Map(WebApplication app, long limit)
     {
         app.MapGet("/translate.openapi.json", () => Results.Text(File.ReadAllText("translate.openapi.json"), "application/json"));
-        app.MapPost("/v1/validate", (HttpContext context) => Run(context, false));
-        app.MapPost("/v1/translate", (HttpContext context) => Run(context, true));
+        app.MapPost("/v1/validate", (HttpContext context) => Run(context, "validate", limit));
+        app.MapPost("/v1/preview", (HttpContext context) => Run(context, "preview", limit));
+        app.MapPost("/v1/translate", (HttpContext context) => Run(context, "translate", limit));
+        app.MapPost("/v1/refine", (HttpContext context) => Run(context, "refine", limit));
     }
 
     public static Mesh Prepare(Recipe recipe)
@@ -34,7 +37,7 @@ static class Translation
     public static object Report(Mesh mesh, Recipe recipe)
     {
         static float[] Vec(Vector3 v) => [v.X, v.Y, v.Z];
-        return new
+        var report = new
         {
             valid = true,
             id = recipe.Id,
@@ -46,6 +49,14 @@ static class Translation
             frame = recipe.Kind == "planet" ? "ecef-x-z-minus-y" : "east-up-south",
             bounds = new { min = Vec(mesh.Min), max = Vec(mesh.Max) }
         };
+        if (recipe.Parts is not { } parts || !parts.Any(p => p.Key != null)) return report;
+        var result = System.Text.Json.JsonSerializer.SerializeToNode(report)!.AsObject();
+        result["observations"] = JsonSerializer.SerializeToNode(new {
+            inferred = parts.Count(p => p.Detail == 0), outline = parts.Count(p => p.Detail == 1),
+            detailed = parts.Count(p => p.Detail == 2), multiView = parts.Count(p => p.Evidence?.Length > 1),
+            views = parts.SelectMany(p => p.Evidence ?? []).Select(x => x.View).Distinct().Count()
+        });
+        return result;
     }
 
     public static async Task Write(Mesh mesh, Recipe recipe, string format, Stream stream, CancellationToken ct)
@@ -59,14 +70,17 @@ static class Translation
         Results.Problem(statusCode: status, type: "about:blank", detail: detail,
             extensions: new Dictionary<string, object?> { ["code"] = code, ["pointer"] = pointer }).ExecuteAsync(ctx);
 
-    static async Task Run(HttpContext ctx, bool translate)
+    static async Task Run(HttpContext ctx, string operation, long limit)
     {
         var request = ctx.Request;
         var ct = ctx.RequestAborted;
         ctx.Response.Headers.CacheControl = "no-store";
-        if (request.ContentLength is > BodyLimit)
+        long maxBytes = operation == "refine" ? RefineLimit(limit) : limit;
+        var feature = ctx.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>();
+        if (feature is { IsReadOnly: false }) feature.MaxRequestBodySize = maxBytes;
+        if (request.ContentLength > maxBytes)
         {
-            await TooLarge(ctx); return;
+            await TooLarge(ctx, maxBytes); return;
         }
         if (!MediaTypeHeaderValue.TryParse(request.ContentType, out var mime)
             || !string.Equals(mime.MediaType.Value, "application/json", StringComparison.OrdinalIgnoreCase)
@@ -76,7 +90,7 @@ static class Translation
             await Problem(ctx, 415, "unsupported_media_type", "Send uncompressed UTF-8 application/json model code."); return;
         }
         string? format = null;
-        if (translate)
+        if (operation == "translate")
         {
             var formats = request.Query["format"];
             if (formats.Count != 1 || formats[0] is not ("glb" or "obj"))
@@ -85,23 +99,32 @@ static class Translation
             }
             format = formats[0];
         }
-        Recipe recipe;
-        try
-        {
-            using var doc = await JsonDocument.ParseAsync(request.Body, DocumentOptions, ct);
-            recipe = Recipe.Parse(doc.RootElement);
-        }
-        catch (BadHttpRequestException err) when (err.StatusCode == 413) { await TooLarge(ctx); return; }
-        catch (JsonException) { await Problem(ctx, 400, "invalid_json", "Expected JSON with unique object keys and at most 32 nested levels."); return; }
-        catch (RecipeError e) { await Problem(ctx, 422, e.Code, e.Message, e.Pointer); return; }
-
-        // Only one potentially planet-sized mesh is in memory at once.
+        // Bound concurrent parsing as well as geometry generation for large local surfaces.
         await Slot.WaitAsync(ct);
         try
         {
-            Mesh mesh;
-            try { mesh = Prepare(recipe); }
-            catch (RecipeError e) { await Problem(ctx, 422, e.Code, e.Message, e.Pointer); return; }
+            Recipe recipe;
+            using (var doc = await JsonDocument.ParseAsync(request.Body, DocumentOptions, ct))
+                recipe = operation == "refine" ? Refinement.Apply(doc.RootElement) : Recipe.Parse(doc.RootElement);
+            var mesh = Prepare(recipe);
+            if (operation == "refine")
+            {
+                var json = JsonSerializer.SerializeToUtf8Bytes(recipe, Recipe.Options);
+                if (json.Length > limit)
+                {
+                    await Problem(ctx, 413, "payload_too_large", "The new model exceeds the translation limit. Split large scenes into separate models.");
+                    return;
+                }
+                ctx.Response.ContentType = "application/json";
+                await ctx.Response.Body.WriteAsync(json, ct);
+                return;
+            }
+            if (operation == "preview")
+            {
+                ctx.Response.ContentType = "image/png";
+                await ctx.Response.Body.WriteAsync(Preview.Render(mesh, recipe), ct);
+                return;
+            }
             if (format is null)
             {
                 await ctx.Response.WriteAsJsonAsync(Report(mesh, recipe), ct);
@@ -111,14 +134,21 @@ static class Translation
             ctx.Response.ContentType = format == "glb" ? "model/gltf-binary" : "model/obj";
             await Write(mesh, recipe, format, ctx.Response.Body, ct);
         }
+        catch (BadHttpRequestException err) when (err.StatusCode == 413) { await TooLarge(ctx, maxBytes); }
+        catch (JsonException) { await Problem(ctx, 400, "invalid_json", "Expected JSON with unique object keys and at most 32 nested levels."); }
+        catch (RecipeError e)
+        {
+            int status = e.Code is "revision_conflict" or "detail_loss" or "evidence_conflict" or "no_new_evidence" ? 409 : 422;
+            await Problem(ctx, status, e.Code, e.Message, e.Pointer);
+        }
         finally { Slot.Release(); }
     }
-    static Task TooLarge(HttpContext context)
+    static Task TooLarge(HttpContext context, long limit)
     {
         // Kestrel cannot drain a request that exceeds its body limit. Don't return
         // this HTTP/1.x connection to a client pool with unread bytes pending.
         if (context.Request.Protocol.StartsWith("HTTP/1.", StringComparison.Ordinal))
             context.Response.Headers.Connection = "close";
-        return Problem(context, 413, "payload_too_large", "The local v1 service accepts up to 1048576 bytes.");
+        return Problem(context, 413, "payload_too_large", $"This local operation accepts up to {limit} bytes.");
     }
 }
