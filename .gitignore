@@ -1,0 +1,5 @@
+/source/
+/v[0-9]*/
+*.blend*
+*.glb
+*.tmp
