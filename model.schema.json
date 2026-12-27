@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/model.schema.json",
-  "title": "Earth model code v1.4",
+  "title": "Earth model code v1.6",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -507,6 +507,26 @@
             "type": "number",
             "minimum": 0,
             "maximum": 1000000
+          },
+          "video": {
+            "type": "object",
+            "properties": {
+              "clip": {
+                "type": "string",
+                "pattern": "^c[1-9][0-9]{0,7}$"
+              },
+              "offsetMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 604800000
+              }
+            },
+            "required": [
+              "clip",
+              "offsetMs"
+            ],
+            "additionalProperties": false,
+            "description": "Anonymous clip ID and presentation offset. One clip counts as one independent source, even when several frames help reconstruct a feature."
           }
         },
         "oneOf": [
@@ -838,6 +858,216 @@
           }
         }
       }
+    },
+    "grid": {
+      "type": "string",
+      "const": "etopo-60s",
+      "description": "Native ETOPO base. Omit for existing regional models."
+    },
+    "corrections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "center": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": -500000,
+              "maximum": 500000
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "Local [east,north] metres from the public WGS84 terrain anchor."
+          },
+          "radiusM": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 500000,
+            "description": "Radius of support. Fit the full disc inside the patch."
+          },
+          "uncertaintyM": {
+            "type": "number",
+            "minimum": 0.001,
+            "maximum": 10000,
+            "description": "Estimated vertical uncertainty in metres."
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "photo",
+              "dem",
+              "survey"
+            ]
+          },
+          "deltaM": {
+            "type": "number",
+            "minimum": -21000,
+            "maximum": 21000,
+            "description": "Vertical change relative to uncorrected ground. Positive up."
+          },
+          "elevationM": {
+            "type": "number",
+            "minimum": -12000,
+            "maximum": 9000,
+            "description": "Target absolute EGM2008 height in metres. Never use camera altitude directly."
+          },
+          "slope": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": -10,
+              "maximum": 10
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "Optional target east and north rise in metres per metre. Omit to retain the base slope."
+          },
+          "evidence": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 128,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "view",
+                "rect"
+              ],
+              "properties": {
+                "view": {
+                  "type": "string",
+                  "pattern": "^v[1-9][0-9]{0,7}$",
+                  "description": "Opaque photo token. Keep stable and unique per part."
+                },
+                "rect": {
+                  "type": "array",
+                  "minItems": 4,
+                  "maxItems": 4,
+                  "items": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "description": "Upright normalized left, top, right, bottom with positive area and top-left origin."
+                },
+                "imageSize": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000000
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "description": "Optional original width and height in upright pixels. Use one size per view. Estimate feature sampling from rect × imageSize, without upsampling."
+                },
+                "outline": {
+                  "type": "array",
+                  "minItems": 3,
+                  "maxItems": 2048,
+                  "items": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  },
+                  "description": "Optional outline traced in the upright source view. Supply normalized [u,v] pairs within rect, with non-zero area. Do not substitute a computed model contour."
+                }
+              }
+            }
+          },
+          "sourceUrl": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://[^\\s/@?#]+(?:[/?#][^\\s]*)?$",
+            "description": "Public evidence reference, never fetched by the translator.",
+            "maxLength": 2048
+          },
+          "observedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,7})?(?:Z|[+-][0-9]{2}:[0-9]{2})$"
+          },
+          "replaces": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+            "description": "Retire a prior active control at this same location with later evidence."
+          }
+        },
+        "required": [
+          "key",
+          "center",
+          "radiusM",
+          "uncertaintyM",
+          "method"
+        ],
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": [
+              "deltaM"
+            ]
+          },
+          {
+            "required": [
+              "elevationM"
+            ]
+          }
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "method": {
+                  "const": "photo"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "evidence"
+              ],
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "sourceUrl"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "observedAt"
+                    ]
+                  }
+                ]
+              }
+            },
+            "else": {
+              "required": [
+                "sourceUrl",
+                "observedAt"
+              ],
+              "not": {
+                "required": [
+                  "evidence"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 512,
+      "description": "Append-only ground observations, including retired versions. Maximum 64 active controls per patch."
     }
   },
   "oneOf": [
@@ -897,7 +1127,10 @@
           "title_en",
           "lat",
           "lon",
-          "km"
+          "km",
+          "captures",
+          "grid",
+          "corrections"
         ]
       }
     },

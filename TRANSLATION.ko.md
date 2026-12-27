@@ -1,8 +1,32 @@
-# Earth 모델 코드 변환 규격 v1.5
+# Earth 모델 코드 변환 규격 v1.6
 
 [English](TRANSLATION.md) · [변환 API 명세](translate.openapi.json) · [입력 규격](model.schema.json) · [건물 예제](examples/building.json) · [도로 예제](examples/road.json)
 
-사진을 해석하는 일은 각자의 AI가 맡습니다. AI가 작성한 **JSON 모델 코드 한 개**를 제작자의 프로그램이 받아 검증하고, 필요한 3D 형식으로 변환합니다. 이 과정에서 Git에 새 모델을 등록하거나 웹에 공개하지 않습니다.
+사진과 동영상에서 형상을 추출하고 모델 코드를 만드는 일은 클라이언트 AI가 맡습니다. AI가 작성한 **JSON 모델 코드 한 개**를 제작자의 프로그램이 받아 검증하고, 필요한 3D 형식으로 변환합니다. 이 과정에서 Git에 새 모델을 등록하거나 웹에 공개하지 않습니다.
+
+## 동영상을 해석하는 클라이언트 AI
+
+동영상과 음성, 사진, 추출한 프레임은 기여자 기기에 둡니다. **클라이언트 AI가 영상에서 공개 가능한 형상과 축척을 판단하고 3D 코드까지 작성합니다.** 서버에는 이 코드와 필요한 관측 메타데이터를 JSON 한 건으로 제출합니다. [건물 예제](examples/video-building.json)에는 박공지붕의 정점과 삼각형이, [지형 예제](examples/terrain-correction.json)에는 높이와 경사 보정값이 들어 있습니다. 두 예제 모두 시험용이며 실제 장소의 관측값으로 등록하지 않습니다.
+
+1. 선택한 프레임마다 익명 번호 `view`를 지정합니다. 같은 영상은 `video.clip`에 같은 익명 번호를 씁니다. `video.offsetMs`는 영상 시작부터 해당 프레임이 표시되는 시각까지의 밀리초입니다. 가변 프레임률 영상에서도 실제 표시 시각을 사용합니다.
+2. `captures`에 해상도, 시각 출처, 공개 가능한 시각 또는 날짜를 기록합니다. 같은 영상에서는 해상도와 시간 기준을 일치시킵니다. 영상 파일명과 경로, 원본 EXIF, 개인 촬영 좌표나 기기 식별 정보는 제외합니다. 여러 프레임이 형상을 보완할 수 있지만, 같은 영상은 독립 출처 한 개로 계산합니다.
+3. 완성한 제안을 `POST /v1/review` 또는 `earth_review`로 바로 보냅니다. 시각 계산과 영역 정리가 필요한 경우에만 `dotnet out/Earth.dll frames examples/video-frames.json`을 사용할 수 있습니다. 같은 메타데이터 처리 기능을 제공하는 `/v1/frames`와 `earth_frames`에도 파일 업로드나 영상 해석 기능은 없습니다.
+
+## 함께 보정하는 지면
+
+1. `POST /v1/terrain` 또는 `earth_terrain`에 `{"lat":29.5552,"lon":106.5698,"km":0.1,"points":[[0,0],[0,-10]]}`처럼 대상 좌표와 범위를 보냅니다. 건물이 없는 곳도 가능합니다. 등록한 건물·도로·지형의 `modelId`와 `baseVersion`으로도 조회합니다. 새 구역은 ETOPO 원본에 기반한 지형 명세를 `model`로 반환합니다. 등록된 지형은 기존 범위를 사용합니다. 검토 중인 지형은 `model`에 넣어 조회합니다.
+2. 지면 좌표는 기준점에서 동·북으로 떨어진 거리이며 단위는 m입니다. 높이는 EGM2008 기준입니다. 원점 높이는 `anchorElevationM`이고, 지점별로 지면의 보정 전후 높이, 경사, 관련 근거 키를 반환합니다. 촬영 기기의 고도는 지면 높이로 사용하지 않습니다.
+3. 지형 명세 또는 참조에 `corrections`를 추가합니다. 고유 키, 중심, 반경, 높이 불확실성, 방법과 근거를 입력합니다. 원래 지형 기준 보정량 `deltaM`과 절대 고도 `elevationM` 중 하나만 사용합니다. `slope`는 동쪽·북쪽으로 1m 이동할 때 각각의 목표 상승량입니다. 생략하면 배경 경사를 유지합니다. 반경은 1m 이상으로 제안 구역 안에 들어와야 합니다. 같은 수평 위치에 높이가 여러 개인 터널이나 돌출 구조는 별도의 3D 형상으로 표현합니다.
+4. `photo`는 사진 또는 영상의 관측 영역을 연결합니다. `survey`와 `dem`은 관측 시각과 공개 출처 주소가 필요합니다. 서버는 중심과 주변에 정점을 보강하고 거리와 불확실성을 반영해 관측값을 결합합니다. 범위 가장자리로 갈수록 원래 지형에 수렴합니다. 같은 지점의 중복 근거나 양립할 수 없는 높이는 충돌로 처리합니다.
+5. `review`로 높이·경사 변화와 근거를 검토하고 `refine`으로 후보를 생성합니다. 나중에 관측한 변화는 `replaces`로 이전 보정 키를 지정합니다. 이전 자료는 남아 있으며 `snapshot`과 `?at=`으로 조회할 수 있습니다. 필요한 근거가 모두 존재하는 시점부터 해당 보정을 적용합니다. 구역별 현행 보정 64개, 이력 포함 512개를 넘으면 구역을 나눕니다.
+6. 승인된 지형을 PR로 목록에 등록하고 다시 불러오면, 겹치는 구역의 지형 조회와 지역 메시 생성에 반영됩니다. `sharedControls`에서 기여 모델과 버전, 키를 확인합니다. 원본 고도 자료, 지구 개관, 기존 건물과 도로 좌표, 공개 웹 렌더는 자동 변경되지 않습니다.
+
+```sh
+curl --fail-with-body -H "Content-Type: application/json" --data-binary @examples/video-building.json http://127.0.0.1:5192/v1/review
+curl --fail-with-body -H "Content-Type: application/json" --data-binary @examples/terrain-correction.json http://127.0.0.1:5192/v1/review
+dotnet out/Earth.dll refine examples/terrain-correction.json out/ground.json
+dotnet out/Earth.dll translate out/ground.json out/ground.glb
+```
 
 ## AI에 전달할 작성 지침
 
@@ -78,7 +102,7 @@ dotnet out/Earth.dll translate examples/detail.json source.glb
 curl --fail -H "Content-Type: application/json" --data-binary "@examples/detail.json" http://127.0.0.1:5192/v1/preview -o card.png
 ```
 
-모든 POST 경로 모두 압축하지 않은 UTF-8 JSON을 요구합니다. 사진 형식과 첨부 폼은 415, 잘못된 JSON은 400, 미등록 필드와 감지한 인라인 이미지 데이터는 422로 거부합니다. 설명 문자열은 길이를 제한합니다. 서버는 URL을 열거나 요청 본문을 저장하지 않습니다. 공개 전 기여자의 권리와 개인정보는 별도로 점검합니다.
+모든 POST 경로는 압축하지 않은 UTF-8 JSON을 요구합니다. 사진 형식과 첨부 폼은 415, 잘못된 JSON은 400, 미등록 필드와 감지한 인라인 이미지 데이터는 422로 거부합니다. 설명 문자열은 길이를 제한합니다. 서버는 URL을 열거나 요청 본문을 저장하지 않습니다. 공개 전 기여자의 권리와 개인정보는 별도로 점검합니다.
 
 ## 사진을 추가하며 같은 부품 고치기
 

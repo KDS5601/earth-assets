@@ -80,6 +80,14 @@ sealed class WorldGrid
     }
 
     readonly Dictionary<(int,int), short[]> cache = new();
+    public double Sample(double lat, double lon)
+    {
+        double u = (lon+180)*60-.5, v = (90-lat)*60-.5;
+        int x=(int)Math.Floor(u), y=(int)Math.Floor(v);
+        double t=u-x, s=v-y;
+        return (1-s)*((1-t)*At(x,y)+t*At(x+1,y)) + s*((1-t)*At(x,y+1)+t*At(x+1,y+1));
+    }
+
     public short At(int col, int row)
     {
         col=((col%Width)+Width)%Width;

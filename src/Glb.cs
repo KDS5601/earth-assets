@@ -139,8 +139,9 @@ sealed partial class Mesh
         }
         // glTF reorders primitives by finish. Keep a face-to-source map in
         // the exported order so a renderer can distinguish observed surfaces.
+        var countSources = r.SourceCounter();
         var coverage = r.Parts?.GroupBy(p => p.Finish ?? "").SelectMany(group => group.Select(p => new {
-            key=p.Key, detail=p.Detail, views=p.Evidence?.Length ?? 0, triangles=TrianglesFor(p)
+            key=p.Key, detail=p.Detail, views=countSources(p), triangles=TrianglesFor(p)
         })).ToArray();
         if (coverage != null && coverage.Sum(range => range.triangles) != Faces)
             throw new InvalidDataException("Part ranges differ from exported geometry");
@@ -151,6 +152,7 @@ sealed partial class Mesh
             scenes = new[] { new { nodes = new[] { 0 } } },
             nodes = new[]{new {name=r.Id,mesh=0,extras=new {
                 id=r.Id,version=r.Version,unit="m",kind=r.Kind,lat=r.Lat,lon=r.Lon,km=r.Km,tile=r.Tile,coverage,
+                ground=GroundField?.Stats(r),
                 axes=r.Kind=="planet"?"ECEF X,Z,-Y":"east,up,south",source=r.Source,sourceUrl=r.SourceUrl,license=r.License}}},
             meshes = new[] { new { primitives } }, materials,
             images = images.Count > 0 ? images : null, textures = textures.Count > 0 ? textures : null,

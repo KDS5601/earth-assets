@@ -36,6 +36,7 @@ foreach (var entry in directory.EnumerateArray())
     files.Add(id, text);
     models.Add(id, model);
 }
+Mesh.RegisteredGround = new GroundCatalog(models.Values);
 void Build(Recipe model)
 {
     var mesh = Mesh.Create(model);
@@ -65,8 +66,11 @@ switch (args.FirstOrDefault() ?? "list")
         var lat = double.Parse(args[1], culture);
         var lon = double.Parse(args[2], culture);
         var size = double.Parse(args[3], culture);
-        var patch = models["seoul-terrain"] with { Id = "custom-region", Title = "Local terrain", Title_en = "Local terrain", Lat = lat, Lon = lon, Km = size };
+        var patch = models["seoul-terrain"] with { Id = "custom-region", Title = "Local terrain", Title_en = "Local terrain",
+            Lat = lat, Lon = lon, Km = size, Grid=Ground.Native, Captures=null, Corrections=null };
         Build(patch); break;
+    case "frames" when args.Length == 2:
+    case "terrain" when args.Length == 2:
     case "validate" when args.Length == 2:
     case "preview" when args.Length == 3:
     case "translate" when args.Length == 3:
@@ -77,6 +81,12 @@ switch (args.FirstOrDefault() ?? "list")
         try
         {
             using var request = JsonDocument.Parse(File.ReadAllBytes(args[1]), Translation.DocumentOptions);
+            if(args[0] is "frames" or "terrain")
+            {
+                var result=args[0]=="frames"?Video.Normalize(request.RootElement):GroundReview.Sample(request.RootElement,models,null);
+                Console.WriteLine(JsonSerializer.Serialize(result,Outlines.Output));
+                break;
+            }
             bool separate = args[0]=="refine" && args.Length==4 || args[0]=="review" && args.Length==3;
             using var edits = separate ? JsonDocument.Parse(File.ReadAllBytes(args[2]), Translation.DocumentOptions) : null;
             var proposal = args[0] is "refine" or "review"
@@ -92,7 +102,7 @@ switch (args.FirstOrDefault() ?? "list")
                 break;
             }
             var mesh = Translation.Prepare(draft);
-            if (args[0]=="review") { Console.WriteLine(JsonSerializer.Serialize(proposal!.Report(),new JsonSerializerOptions(JsonSerializerDefaults.Web))); break; }
+            if (args[0]=="review") { Console.WriteLine(JsonSerializer.Serialize(proposal!.Report(mesh),new JsonSerializerOptions(JsonSerializerDefaults.Web))); break; }
             if (args[0] is "refine" or "snapshot")
             {
                 if (!args[^1].EndsWith(".json", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("Use a .json output path.");
@@ -190,6 +200,6 @@ switch (args.FirstOrDefault() ?? "list")
         else app.Run();
         break;
     default:
-        Console.Error.WriteLine("Earth list | get ID | build [ID] | region LAT LON KM | world-tile COL ROW | import-world FILE | validate FILE | preview FILE OUTPUT.png|- | translate FILE OUTPUT.glb|OUTPUT.obj | outlines FILE [PART] OUTPUT.json | review [MODEL] REQUEST | snapshot MODEL AT OUTPUT.json | refine [MODEL] REQUEST OUTPUT.json | check-pr BASE_SHA | test | test-api | mcp | serve [PORT] [--large]");
+        Console.Error.WriteLine("Earth list | get ID | build [ID] | region LAT LON KM | world-tile COL ROW | import-world FILE | terrain REQUEST | frames REQUEST | validate FILE | preview FILE OUTPUT.png|- | translate FILE OUTPUT.glb|OUTPUT.obj | outlines FILE [PART] OUTPUT.json | review [MODEL] REQUEST | snapshot MODEL AT OUTPUT.json | refine [MODEL] REQUEST OUTPUT.json | check-pr BASE_SHA | test | test-api | mcp | serve [PORT] [--large]");
         Environment.ExitCode = 2; break;
 }

@@ -1,8 +1,31 @@
-# Earth model translation v1.5
+# Earth model translation v1.6
 
 [한국어](TRANSLATION.ko.md) · [OpenAPI 3.1](translate.openapi.json) · [Input schema](model.schema.json) · [Building](examples/building.json) · [Road](examples/road.json)
 
 An AI interprets authorized evidence and writes **one JSON object describing geometry**. A consumer runs the translator beside their production tool. Checking or translating the object does not add it to the catalog or change Git. The public explorer only displays previews.
+
+## Client AI workflow for video
+
+The contributor AI keeps video, audio, stills and extracted frames on its own device. It identifies public features, estimates scale and authors the 3D coordinates, surface triangles or ground corrections locally. Submit **one JSON proposal** to `POST /v1/review` or `earth_review`. The [building example](examples/video-building.json) contains a gable mesh. The [ground example](examples/terrain-correction.json) contains a height and a slope. These synthetic fixtures do not register observations against real places.
+
+Use one anonymous `captures[].view` per selected frame. A video observation includes `video.clip` (such as `c1`) and `video.offsetMs` (presentation time in milliseconds from clip start). Use the actual frame timestamp, including for variable-rate video. Express `capturedAt` with an offset or use `capturedOn` for day-only sharing. Use consistent dimensions, time source and precision per clip. Keep these tokens stable within the model. Never send media, filenames, raw EXIF, original camera positions or identifiers. A frame can support many surfaces. Several frames from a clip count as a single source in coverage, even when each has its own region.
+
+The optional local command `dotnet out/Earth.dll frames examples/video-frames.json` checks client-produced frame data and derives capture timestamps and groups of regions. The same optional JSON operation is available as `earth_frames` or `/v1/frames`. Skip this operation when submitting a completed proposal. It neither decodes video nor reconstructs geometry.
+
+## Shared ground
+
+1. Use `POST /v1/terrain` or `earth_terrain` with `{"lat":29.5552,"lon":106.5698,"km":0.1,"points":[[0,0],[0,-10]]}` or a registered `modelId` and `baseVersion`. The location can have no buildings at all. Existing road and building anchors work too. A new area returns a reusable terrain `model` based on the native ETOPO grid. Existing terrain uses its own extent. Supply an inline `model` to sample an unpublished draft. Local points are [east, north] metres. Height is in EGM2008 metres, with `anchorElevationM` at the origin. The grade pair and inclination are finite differences on the exported height field.
+2. Submit the terrain model or a reference along with `corrections`. Each control has a stable key, local centre, radius, vertical uncertainty in metres, and exactly one of `deltaM` (offset from the original ground) or `elevationM` (absolute elevation). An optional `slope` pair specifies the target east and north rise per metre. Omission preserves the background gradient. Keep the full support disk inside the source area. The minimum radius is one metre. One elevation per horizontal point cannot represent overhangs, multiple storeys or tunnels.
+3. Method `photo` uses client observations from stills or video linked by view and normalized region. `survey` and `dem` take a public HTTPS reference and a dated observation. A camera altitude is not a ground control. Convert to the declared datum and check scale independently.
+4. Compare the original and proposed ground, references and uncertainties with `review`. The service inserts samples at the centres and around each footprint, blends compatible observations by inverse variance and distance, and fades the change to zero at the boundary. It rejects conflicting co-located heights and repeated observations at a point. A later measurement can explicitly retire an earlier one with `replaces`. Keep the previous records for `snapshot` or `?at=` reads. A combined control is used only once all its inputs are present. Split areas over 64 active controls. The history limit is 512 records per terrain recipe.
+5. `refine` produces a local candidate. Register accepted terrain in the catalog through the same PR process as other geometry. On the next load, nearby terrain queries and regional mesh exports use the registered ground by geographic overlap, without copying the controls. `sharedControls` gives the source model, revision and key. Coarse global overviews, the immutable DEM, building origins, road coordinates and published web images are unchanged. Rebuild reviewed previews separately.
+
+```sh
+curl --fail-with-body -H "Content-Type: application/json" --data-binary @examples/video-building.json http://127.0.0.1:5192/v1/review
+curl --fail-with-body -H "Content-Type: application/json" --data-binary @examples/terrain-correction.json http://127.0.0.1:5192/v1/review
+dotnet out/Earth.dll refine examples/terrain-correction.json out/ground.json
+dotnet out/Earth.dll translate out/ground.json out/ground.glb
+```
 
 ## Contract for an AI author
 
@@ -72,7 +95,7 @@ Start with `GET /v1/capabilities` on the loopback service or the [MCP server](ex
 
 ## Capture metadata and previous appearances
 
-Keep photographs on the contributor's device. A contributor AI extracts only the public exterior and the fields in the [example proposal](examples/observations.json). Never submit filenames, original EXIF, camera positions, device identifiers or photo payloads. The model anchor identifies the public site.
+Keep photographs and video on the contributor's device. A contributor AI extracts only the public exterior and the fields in the [example proposal](examples/observations.json). Never submit filenames, original EXIF, camera positions, device identifiers or photo payloads. The model anchor identifies the public site.
 
 1. Give each independent photograph a stable anonymous view token. In `captures` include its upright `imageSize`, `timeSource` (exif, manual or estimated), and exactly one time field. Use `capturedAt` for ISO 8601 timestamps with seconds and a known offset, such as `2025-05-03T10:00:00+09:00`. Use `capturedOn` for a public day or an unknown offset. Optional `sequence` records order. Only provide `focalLength35mm`, `azimuthDeg` and `horizontalErrorM` when known.
 2. Link each observation via its `view` token. When adding the registry to legacy code, account for all existing views. Use `confirmations` to support an existing part with evidence alone, `updates` to refine the same appearance, `additions` for new parts and `changes` for explicitly established changes of appearance. A timestamp alone never triggers a new state.

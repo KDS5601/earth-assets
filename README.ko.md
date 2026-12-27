@@ -15,6 +15,10 @@ GPT는 GitHub 연결을 통해 `KDS5601/earth-assets`의 [목록](https://raw.gi
 
 [웹 미리보기](https://kds5601.github.io/earth/#shibati)는 별도로 배포합니다. 편집용 모델에는 형상과 익명 근거 영역, 절차적 재질이 들어갑니다. 사진은 배포하지 않습니다.
 
+## 함께 만드는 지구 표면
+
+건물이 없는 곳도 좌표로 지형을 조회하고 보정할 수 있습니다. 승인된 보정은 겹치는 지역의 지면에 공유됩니다. 클라이언트 AI가 동영상을 기기에서 해석한 뒤 [건물 형상](examples/video-building.json) 또는 [지형 보정](examples/terrain-correction.json)과 관측 근거를 JSON 한 건으로 [API 1.6](TRANSLATION.ko.md)에 보냅니다. 원본 영상과 프레임은 기여자 기기에 보관합니다.
+
 ## 관측 자료 검토와 이력
 
 [관측 제안 예제](examples/observations.json)와 [시점별 조회 규격](TRANSLATION.ko.md#관측-자료와-변경-이력)을 참고합니다. 원본 사진은 기여자가 보관하고 관리자 AI는 공개 가능한 촬영 정보와 형상 차이를 검토합니다.

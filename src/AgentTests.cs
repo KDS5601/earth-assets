@@ -58,6 +58,7 @@ static class AgentTests
         await Post("search","""{"lon":30}""",422);
         await Post("geometry",Id("\"part\":\"a\",\"limit\":1025"),422);
         Console.WriteLine("OK AI discovery, catalog references, paging, no image uploads and read-only review");
+        await GroundTests.Run(http);
         await Stdio();
     }
 
@@ -87,6 +88,10 @@ static class AgentTests
             Check((int)found["structuredContent"]!["total"]! == 1,"MCP search");
             var denied=await Request("""{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"earth_search","arguments":{"photo":"blocked"}}}""");
             Check((bool)denied["isError"]!,"MCP input policy");
+            var frames=await Request("""{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"earth_frames","arguments":{"body":{"clip":"c7","startedAt":"2025-02-01T00:00:00Z","imageSize":[100,100],"timeSource":"manual","frames":[{"view":"v1","offsetMs":0}]}}}}""");
+            Check((int)frames["structuredContent"]!["frameCount"]! == 1,"MCP video frames");
+            var ground=await Request("""{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"earth_terrain","arguments":{"body":{"lat":35,"lon":120,"km":0.1}}}}""");
+            Check((string?)ground["structuredContent"]!["model"]!["kind"]=="terrain","MCP ground seed");
             input.Close();
             await process.WaitForExitAsync(cts.Token);
             Check(process.ExitCode==0,"clean EOF");

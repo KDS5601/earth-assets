@@ -17,6 +17,10 @@ Open the [catalog](https://raw.githubusercontent.com/KDS5601/earth-assets/main/c
 
 The [static Shibati preview](https://kds5601.github.io/earth/#shibati) is published separately. The editable model contains local geometry, anonymous references and procedural finishes. No photographs are distributed.
 
+## Shared Earth surface
+
+Contributors can refine terrain at a public coordinate even without a building. Neighbouring regional meshes share accepted corrections by geographic footprint. [Video-based proposals](examples/video-building.json) and [terrain adjustments](examples/terrain-correction.json) are authored by the client AI in a single JSON request. [API 1.6](TRANSLATION.md) accepts metadata and model code. Original media stays on the contributor’s device.
+
 ## Review and history
 
 See the [observation example](examples/observations.json) and [time and review contract](TRANSLATION.md#capture-metadata-and-previous-appearances). The review operation compares submitted metadata and geometry. The original photos remain local.

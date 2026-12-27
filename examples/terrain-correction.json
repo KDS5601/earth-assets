@@ -1,0 +1,85 @@
+{
+  "modelId": "example-ground",
+  "baseVersion": 1,
+  "model": {
+    "id": "example-ground",
+    "version": 1,
+    "title": "Synthetic ground control exercise",
+    "kind": "terrain",
+    "unit": "m",
+    "lat": 35,
+    "lon": 137,
+    "km": 0.1,
+    "grid": "etopo-60s",
+    "source": "NOAA ETOPO 2022 ice surface. Synthetic offsets for testing only.",
+    "sourceUrl": "https://doi.org/10.25921/fd45-gt74",
+    "license": "Test fixture. Not surveyed."
+  },
+  "captures": [
+    {
+      "view": "v31",
+      "imageSize": [
+        1920,
+        1080
+      ],
+      "timeSource": "manual",
+      "capturedAt": "2025-04-10T10:00:00+09:00",
+      "video": {
+        "clip": "c1",
+        "offsetMs": 0
+      },
+      "focalLength35mm": 24
+    },
+    {
+      "view": "v32",
+      "imageSize": [
+        1920,
+        1080
+      ],
+      "timeSource": "manual",
+      "capturedAt": "2025-04-10T10:00:04.250+09:00",
+      "video": {
+        "clip": "c1",
+        "offsetMs": 4250
+      },
+      "focalLength35mm": 24
+    }
+  ],
+  "corrections": [
+    {
+      "key": "landing",
+      "center": [
+        0,
+        0
+      ],
+      "deltaM": 2.5,
+      "radiusM": 12,
+      "slope": [
+        0.08,
+        -0.03
+      ],
+      "uncertaintyM": 0.5,
+      "method": "photo",
+      "evidence": [
+        {
+          "view": "v31",
+          "rect": [
+            0.15,
+            0.62,
+            0.72,
+            0.89
+          ]
+        },
+        {
+          "view": "v32",
+          "rect": [
+            0.22,
+            0.41,
+            0.79,
+            0.76
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -102,7 +102,7 @@ static class Refinement
     {
         Require(request.ValueKind == JsonValueKind.Object, "", "Send a refinement request.");
         foreach (var field in request.EnumerateObject())
-            Require(field.Name is "model" or "modelId" or "baseVersion" or "updates" or "additions" or "changes" or "captures" or "confirmations",
+            Require(field.Name is "model" or "modelId" or "baseVersion" or "updates" or "additions" or "changes" or "captures" or "confirmations" or "corrections",
                 "/" + field.Name.Replace("~","~0").Replace("/","~1"), "Unexpected refinement field.", "unexpected_field");
         Require(!separateModel.HasValue || !request.TryGetProperty("model", out _), "/model", "Supply the model exactly once.");
 
@@ -120,19 +120,12 @@ static class Refinement
             try { model = Recipe.Parse(separateModel ?? request.GetProperty("model")); }
             catch (RecipeError e) { throw new RecipeError(e.Code, "/model" + e.Pointer, e.Message); }
         }
-        Require(model.Kind == "building", "/model/kind", "Only exterior and shared building parts can be refined.");
+        Require(model.Kind is "building" or "terrain", "/model/kind", "Select a terrain or building recipe.");
         var id = request.GetProperty("modelId");
         var revision = request.GetProperty("baseVersion");
         Require(id.ValueKind == JsonValueKind.String && id.GetString() == model.Id, "/modelId", "Target ID differs from the supplied model.", "revision_conflict");
         Require(revision.ValueKind == JsonValueKind.Number && revision.TryGetInt32(out int v) && v == model.Version && v < int.MaxValue,
             "/baseVersion", "Check the supplied model revision and retry against the latest copy.", "revision_conflict");
-        var parts = model.Parts!.ToList();
-        var keys = new Dictionary<string,int>();
-        for (int i = 0; i < parts.Count; i++)
-            if (parts[i].Key is string k) keys.Add(k, i);
-        var touched = new HashSet<string>();
-        var audit = new List<Edit>();
-        var history = (model.History ?? []).ToList();
         var views = (model.Captures ?? []).ToDictionary(c=>c.View);
         var incoming = new HashSet<string>();
         if (request.TryGetProperty("captures",out var sources))
@@ -143,7 +136,7 @@ static class Refinement
             {
                 string path=$"/captures/{n++}";
                 Require(item.ValueKind==JsonValueKind.Object,path,"Expected a capture object.");
-                Recipe.NoNulls(item,path);
+                Recipe.CheckCaptureFields(item,path);
                 Capture c;
                 try { c=item.Deserialize<Capture>(Recipe.Options)!; }
                 catch(JsonException){throw new RecipeError("invalid_recipe",path,"Unknown capture field or invalid value.");}
@@ -152,6 +145,15 @@ static class Refinement
                 incoming.Add(c.View);
             }
         }
+        if(model.Kind=="terrain")return Ground.Propose(model,request,views,incoming);
+        Require(!request.TryGetProperty("corrections",out _),"/corrections","Select a terrain model to change the ground.","unexpected_field");
+        var parts = model.Parts!.ToList();
+        var keys = new Dictionary<string,int>();
+        for (int i = 0; i < parts.Count; i++)
+            if (parts[i].Key is string k) keys.Add(k, i);
+        var touched = new HashSet<string>();
+        var audit = new List<Edit>();
+        var history = (model.History ?? []).ToList();
         foreach (string field in new[] { "updates", "additions", "changes", "confirmations" })
         {
             if (!request.TryGetProperty(field, out var changes)) continue;

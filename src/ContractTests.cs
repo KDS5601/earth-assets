@@ -57,7 +57,7 @@ static class ContractTests
 
         const string refine = "/v1/refine";
         string sample = File.ReadAllText("examples/refine.json");
-        Expect(JsonNode.DeepEquals(Json(sample), spec["paths"]![refine]!["post"]!["requestBody"]!["content"]!["application/json"]!["example"]), "Refine example differs");
+        Expect(JsonNode.DeepEquals(Json(sample), spec["paths"]![refine]!["post"]!["requestBody"]!["content"]!["application/json"]!["examples"]!["building"]!["value"]), "Refine example differs");
         async Task<JsonNode> Refine(string body)
         {
             using var result = await Post(refine, body);

@@ -12,7 +12,7 @@ static class ContributionCheck
     static readonly HashSet<string> ExternalAssets = new(StringComparer.OrdinalIgnoreCase) {
         ".blend", ".blend1", ".glb", ".gltf", ".obj", ".fbx", ".stl", ".ply", ".usdz",
         ".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif", ".dng", ".tif", ".tiff",
-        ".mov", ".mp4", ".zip", ".7z", ".exe", ".dll", ".pdb"
+        ".mov", ".mp4", ".avi", ".webm", ".mkv", ".mpg", ".mpeg", ".m4v", ".3gp", ".mts", ".m2ts", ".ogv", ".wmv", ".avif", ".gif", ".zip", ".7z", ".exe", ".dll", ".pdb"
     };
 
     static string Git(params string[] args)
@@ -143,6 +143,18 @@ static class ContributionCheck
             if (!Changed(id, previous, code)) continue;
             changedIds.Add(id);
             var model = models[id];
+            if(previous?["kind"]?.GetValue<string>()=="terrain" && previous["corrections"] is JsonArray priorControls)
+            {
+                var next=code["corrections"] as JsonArray;
+                Check(next!=null && next.Count>=priorControls.Count && priorControls.Select((p,i)=>JsonNode.DeepEquals(p,next[i])).All(x=>x),
+                      $"{id}: retain earlier terrain records, use replaces for a new observation.");
+                foreach(var field in new[]{"lat","lon","km","grid"})
+                    Check(JsonNode.DeepEquals(previous[field],code[field]),$"{id}: preserve the terrain reference frame.");
+                if(previous["captures"] is JsonArray oldViews)
+                    foreach(var oldView in oldViews)
+                        Check(code["captures"] is JsonArray views && views.Any(v=>JsonNode.DeepEquals(oldView,v)),
+                            $"{id}: retain prior terrain capture metadata.");
+            }
             if (previous?["kind"]?.GetValue<string>() == "building")
             {
                 using var doc = JsonDocument.Parse(previous.ToJsonString(), Translation.DocumentOptions);
@@ -151,6 +163,8 @@ static class ContributionCheck
                 if(model.History?.Length> (prior.History?.Length ?? 0))
                     notes.Add($"  - Review dated changes and prior states for {id}.");
             }
+            if(model.Kind=="terrain" && model.Corrections!=null)
+                notes.Add($"  - Review {Ground.Active(model).Length} active terrain controls, datum, overlap and source uncertainty.");
             string old = previous is null ? "new" : $"v{previous["version"]}";
             notes.Add($"- {id} ({model.Kind}) {old} → v{model.Version}");
             if (previous is not null && (!JsonNode.DeepEquals(previous["lat"], code["lat"]) || !JsonNode.DeepEquals(previous["lon"], code["lon"])))
@@ -215,6 +229,7 @@ static class ContributionCheck
         MustReject(() => Changed("example-building", example, same));
         MustReject(() => Entries("{\"version\":1,\"items\":[{\"id\":\"x\"},{\"id\":\"x\"}]}"));
         MustReject(() => CheckPath("models/photo.JPG"));
+        MustReject(() => CheckPath("examples/video.WEBM"));
         MustReject(() => CheckPath("models/extra/house.json"));
         MustReject(() => CheckPath("out/building.glb"));
         var entry = Entries(File.ReadAllText("catalog.json"))["halla-terrain"];

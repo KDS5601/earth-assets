@@ -16,8 +16,11 @@ record Part(double[] Center, double[]? Size = null, double Yaw = 0, string? Key 
 record Recipe(string Id, string Kind, int Version, string Title, string Unit, string Source,
     string SourceUrl, string License, double? Lat = null, double? Lon = null, int Segments = 0,
     double? Km = null, string? Scope = null, Part[]? Parts = null, double[][]? Points = null, double? Width = null, string? Title_en = null, int[]? Tile = null,
-    Capture[]? Captures = null, ArchivedPart[]? History = null)
+    Capture[]? Captures = null, ArchivedPart[]? History = null,
+    string? Grid = null, GroundControl[]? Corrections = null)
 {
+    [JsonIgnore] internal string? GroundAt { get; init; }
+
     internal static readonly JsonSerializerOptions Options = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -48,6 +51,18 @@ record Recipe(string Id, string Kind, int Version, string Title, string Unit, st
         }
     }
 
+    internal static void CheckCaptureFields(JsonElement item,string path)
+    {
+        NoNulls(item,path);
+        if(item.TryGetProperty("video",out var frame) && frame.ValueKind==JsonValueKind.Object) NoNulls(frame,path+"/video");
+    }
+
+    internal Func<Part,int> SourceCounter()
+    {
+        var byId=(Captures??[]).ToDictionary(c=>c.View);
+        return part=>(part.Evidence??[]).Select(o=>Video.Source(o,byId)).Distinct().Count();
+    }
+
     // Input and problem paths use the same casing in the CLI, the API and Git.
     public static Recipe Parse(JsonElement doc)
     {
@@ -61,13 +76,13 @@ record Recipe(string Id, string Kind, int Version, string Title, string Unit, st
         string[] shape = kind.GetString() switch
         {
             "planet" => ["segments", "tile"],
-            "terrain" => ["lat", "lon", "km"],
+            "terrain" => ["lat", "lon", "km", "grid", "captures", "corrections"],
             "building" => ["lat", "lon", "scope", "parts", "captures", "history"],
             "road" => ["lat", "lon", "width", "points"],
             _ => throw new RecipeError("invalid_kind", "/kind", "Choose planet, terrain, building or road.")
         };
         foreach (string key in shape)
-            if (key is not ("segments" or "tile" or "captures" or "history") && !doc.TryGetProperty(key, out _))
+            if (key is not ("segments" or "tile" or "captures" or "history" or "corrections" or "grid") && !doc.TryGetProperty(key, out _))
                 throw new RecipeError("required", "/" + key, "Missing field for this kind.");
         foreach (var p in doc.EnumerateObject())
         {
@@ -87,7 +102,7 @@ record Recipe(string Id, string Kind, int Version, string Title, string Unit, st
                 i++;
             }
         }
-        foreach(var key in new[]{"captures","history"})
+        foreach(var key in new[]{"captures","history","corrections"})
         {
             if (!doc.TryGetProperty(key,out var collection) || collection.ValueKind!=JsonValueKind.Array) continue;
             int index=0;
@@ -95,7 +110,9 @@ record Recipe(string Id, string Kind, int Version, string Title, string Unit, st
             {
                 if(item.ValueKind==JsonValueKind.Object)
                 {
-                    NoNulls(item,$"/{key}/{index}");
+                    if(key=="captures") CheckCaptureFields(item,$"/{key}/{index}");
+                    else NoNulls(item,$"/{key}/{index}");
+                    if(key=="corrections") Ground.CheckFields(item,$"/corrections/{index}");
                     if(key=="history" && item.TryGetProperty("part",out var inner) && inner.ValueKind==JsonValueKind.Object)
                         CheckPartFields(inner,$"/history/{index}/part");
                 }
@@ -130,6 +147,7 @@ record Recipe(string Id, string Kind, int Version, string Title, string Unit, st
         if (text.Length > limit) throw new RecipeError("invalid_recipe", field, "Keep metadata within the field length limit.");
         var compact = string.Concat(Uri.UnescapeDataString(text).Where(c => !char.IsWhiteSpace(c)));
         if (compact.Contains("data:image/", StringComparison.OrdinalIgnoreCase) ||
+            compact.Contains("data:video/", StringComparison.OrdinalIgnoreCase) ||
             compact.Contains(";base64,", StringComparison.OrdinalIgnoreCase) ||
             compact.Contains("iVBORw0KGgo", StringComparison.Ordinal) ||
             compact.Contains("/9j/", StringComparison.Ordinal) ||
@@ -137,7 +155,16 @@ record Recipe(string Id, string Kind, int Version, string Title, string Unit, st
             compact.Contains("89504E470D0A1A0A", StringComparison.OrdinalIgnoreCase) ||
             Regex.IsMatch(compact, @"UklGR[A-Za-z0-9+/]{5}XRUJQ") ||
             Regex.IsMatch(text, @"[A-Za-z0-9+/_-]{256}"))
-            throw new RecipeError("invalid_recipe", field, "Do not include images or encoded binary data in model metadata.");
+            throw new RecipeError("invalid_recipe", field, "Do not include photos, video or encoded binary data in model metadata.");
+    }
+
+    internal static void CheckUrl(string? value, string path)
+    {
+        CheckText(value,path,2048);
+        if(value==null || !value.StartsWith("https://",StringComparison.Ordinal) ||
+            !Uri.TryCreate(value,UriKind.Absolute,out var uri) || uri.Scheme!="https" ||
+            uri.UserInfo.Length!=0 || value.Any(char.IsWhiteSpace))
+            throw new RecipeError("invalid_recipe",path,"Use a public HTTPS reference without credentials.");
     }
 
     public void Check()
@@ -150,7 +177,6 @@ record Recipe(string Id, string Kind, int Version, string Title, string Unit, st
         CheckText(Title, "/title", 512);
         CheckText(Title_en, "/title_en", 512);
         CheckText(Source, "/source", 4096);
-        CheckText(SourceUrl, "/sourceUrl", 2048);
         CheckText(License, "/license", 2048);
         Require(Id is not null && Regex.IsMatch(Id, @"\A[a-z0-9][a-z0-9-]{0,63}\z"), "/id", "Use 1–64 lowercase letters, digits or hyphens. Start with a letter or digit.");
         Require(Version >= 1, "/version", "Use a positive integer revision.");
@@ -158,9 +184,7 @@ record Recipe(string Id, string Kind, int Version, string Title, string Unit, st
         Require(!string.IsNullOrWhiteSpace(Title), "/title", "Give the model a title.");
         Require(!string.IsNullOrWhiteSpace(Source), "/source", "Describe the source of the measurements.");
         Require(!string.IsNullOrWhiteSpace(License), "/license", "Describe reuse rights.");
-        Require(SourceUrl is not null && SourceUrl.StartsWith("https://", StringComparison.Ordinal)
-            && Uri.TryCreate(SourceUrl, UriKind.Absolute, out var uri) && uri.Scheme == "https" &&
-            uri.UserInfo.Length == 0 && !SourceUrl.Any(char.IsWhiteSpace), "/sourceUrl", "Use a public HTTPS reference without credentials.");
+        CheckUrl(SourceUrl,"/sourceUrl");
         if (Kind != "planet")
         {
             Require(Lat is >= -90 and <= 90, "/lat", "Latitude must be between -90 and 90 degrees.");
@@ -174,6 +198,7 @@ record Recipe(string Id, string Kind, int Version, string Title, string Unit, st
                 break;
             case "terrain":
                 Require(Km is > 0 and <= 1000, "/km", "Square side length must be in (0, 1000] kilometres.");
+                Ground.Check(this);
                 break;
             case "building":
                 Require(Scope is "exterior" or "shared", "/scope", "Only exteriors or approved shared areas are in scope.");

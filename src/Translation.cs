@@ -14,7 +14,7 @@ static class Translation
     {
         app.MapGet("/v1/capabilities", () => AgentApi.Capabilities());
         app.MapGet("/translate.openapi.json", () => Results.Text(File.ReadAllText("translate.openapi.json"), "application/json"));
-        foreach(string operation in new[] {"search","parts","geometry"})
+        foreach(string operation in new[] {"search","parts","geometry","terrain","frames"})
             app.MapPost("/v1/"+operation,(HttpContext context)=>Run(context,operation,limit,catalog));
         app.MapPost("/v1/validate", (HttpContext context) => Run(context, "validate", limit, catalog));
         app.MapPost("/v1/preview", (HttpContext context) => Run(context, "preview", limit, catalog));
@@ -72,11 +72,18 @@ static class Translation
             frame = recipe.Kind == "planet" ? "ecef-x-z-minus-y" : "east-up-south",
             bounds = new { min = Vec(mesh.Min), max = Vec(mesh.Max) }
         };
+        if(mesh.GroundField!=null)
+        {
+            var response=JsonSerializer.SerializeToNode(report)!.AsObject();
+            response["ground"]=JsonSerializer.SerializeToNode(mesh.GroundField.Stats(recipe));
+            return response;
+        }
         if (recipe.Parts is not { } parts || !parts.Any(p => p.Key != null)) return report;
         var result = System.Text.Json.JsonSerializer.SerializeToNode(report)!.AsObject();
+        var sourceCount=recipe.SourceCounter();
         result["observations"] = JsonSerializer.SerializeToNode(new {
             inferred = parts.Count(p => p.Detail == 0), outline = parts.Count(p => p.Detail == 1),
-            detailed = parts.Count(p => p.Detail == 2), multiView = parts.Count(p => p.Evidence?.Length > 1),
+            detailed = parts.Count(p => p.Detail == 2), multiView = parts.Count(p => sourceCount(p) > 1),
             views = parts.SelectMany(p => p.Evidence ?? []).Select(x => x.View).Distinct().Count()
         });
         return result;
@@ -142,6 +149,14 @@ static class Translation
             {
                 var root=doc.RootElement;
                 var atFilter=request.Query["at"];
+                if(operation is "terrain" or "frames")
+                {
+                    if(atFilter.Count>1 || (operation=="frames" && atFilter.Count>0))
+                        throw new RecipeError("invalid_recipe","/at","Only terrain queries support one at value.");
+                    object answer=operation=="frames"?Video.Normalize(root):GroundReview.Sample(root,catalog,atFilter.Count==1?atFilter[0]:null);
+                    await ctx.Response.WriteAsJsonAsync(answer,Outlines.Output,ct);
+                    return;
+                }
                 if(operation is "search" or "parts" or "geometry")
                 {
                     if(atFilter.Count>1 || (operation=="search" && atFilter.Count>0))
@@ -200,7 +215,7 @@ static class Translation
                 }
                 if(operation=="review")
                 {
-                    await ctx.Response.WriteAsJsonAsync(edits!.Report(),ct);
+                    await ctx.Response.WriteAsJsonAsync(edits!.Report(mesh),ct);
                     return;
                 }
                 ctx.Response.ContentType = "application/json";

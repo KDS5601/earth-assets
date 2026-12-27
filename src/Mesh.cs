@@ -58,27 +58,39 @@ sealed partial class Mesh
     void Triangle(int a, int b, int c) { triangles.Add(a); triangles.Add(b); triangles.Add(c); }
     void Quad(int a, int b, int c, int d) { Triangle(a, b, d); Triangle(d, b, c); }
 
+    internal TerrainSurface? GroundField {get; private set;}
+    internal static GroundCatalog RegisteredGround {get; set;} = new([]);
+    internal static TerrainSurface Field(Recipe r, GroundCatalog? catalog=null) =>
+        new(r,world.Value,korea.Value,catalog??RegisteredGround);
+
     void Surface(Recipe r)
     {
         if (r.Tile is [int col, int row]) { GlobeTile(col,row); return; }
-        bool global = r.Kind == "planet";
-        var spacing = r.Lat is >= 29 and <= 43 && r.Lon is >= 121 and <= 135 ? 1.6 : 10;
-        int n = global ? r.Segments : Math.Clamp((int)Math.Ceiling(r.Km!.Value / spacing / 2) * 2, 24, 320);
-        int count = global ? 2 + n * (n / 2 - 1) : (n + 1) * (n + 1);
-        double[] data = new double[count * 4];
-        int written = global ? Relief.EarthVertices(world.Value, korea.Value, n, data, count) :
-            Relief.RegionVertices(world.Value, korea.Value, n, r.Lat!.Value, r.Lon!.Value, r.Km!.Value, data, count);
-        if (written != count) throw new InvalidDataException("Invalid grid size");
-        positions.EnsureCapacity(count); colors.EnsureCapacity(count); triangles.EnsureCapacity(count * 6);
-        for (int p = 0; p < data.Length; p += 4) Vertex(new Vector3((float)data[p], (float)data[p + 1], (float)data[p + 2]), Tint(data[p + 3]));
-        if (!global)
+        if(r.Kind=="terrain")
         {
-            for (int j = 0; j < n; j++) for (int i = 0; i < n; i++)
+            GroundField=Field(r);
+            int pitch=GroundField.East.Length,rows=GroundField.South.Length;
+            int length=pitch*rows;
+            positions.EnsureCapacity(length); colors.EnsureCapacity(length);
+            triangles.EnsureCapacity((pitch-1)*(rows-1)*6);
+            int index=0;
+            foreach(float z in GroundField.South)foreach(float x in GroundField.East)
             {
-                int k = j * (n + 1) + i; Quad(k, k + n + 1, k + n + 2, k + 1);
+                float y=GroundField.Heights[index++];
+                Vertex(new Vector3(x,y,z),Tint(y));
+            }
+            for (int j=0;j<rows-1;j++)for(int i=0;i<pitch-1;i++)
+            {
+                int k=j*pitch+i; Quad(k,k+pitch,k+pitch+1,k+1);
             }
             return;
         }
+        int n=r.Segments;
+        int count=2+n*(n/2-1);
+        double[] data=new double[count*4];
+        if(Relief.EarthVertices(world.Value,korea.Value,n,data,count)!=count)throw new InvalidDataException("Invalid grid size");
+        positions.EnsureCapacity(count); colors.EnsureCapacity(count); triangles.EnsureCapacity(count*6);
+        for (int p = 0; p < data.Length; p += 4) Vertex(new Vector3((float)data[p], (float)data[p + 1], (float)data[p + 2]), Tint(data[p + 3]));
         for (int i = 0; i < n; i++)
         {
             int next = (i + 1) % n;

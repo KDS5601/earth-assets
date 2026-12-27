@@ -9,20 +9,26 @@ record GeometryQuery(string ModelId,int BaseVersion,string Part,int Offset=0,int
 static class AgentApi
 {
     public static object Capabilities() => new {
-        version="1.5.0", openapi="/translate.openapi.json", schema="/model.schema.json",
+        version="1.6.0", openapi="/translate.openapi.json", schema="/model.schema.json",
         transports=new[]{"http-loopback","mcp-stdio"}, input="application/json",
         limits=new {modelBytes=Translation.BodyLimit,proposalBytes=Translation.RefineLimit(Translation.BodyLimit),
-            listPage=100,geometryPage=1024,depth=32},
-        policy=new {acceptsPhotos=false,acceptsRawExif=false,executesContributions=false,
+            listPage=100,geometryPage=1024,depth=32,frameBatch=1024,terrainSamples=256,activeControls=Ground.MaxActive},
+        policy=new {acceptsPhotos=false,acceptsVideos=false,acceptsRawExif=false,executesContributions=false,
             originalImages="client_only",preview="human_explorer",publishes=false,autoMerge=false,mergeRole="maintainer_ai"},
+        media=new {interpreter="contributor_ai",location="client_device",filesAccepted=false,pixelsAccepted=false,
+            requestSchema="#/components/schemas/Refinement",submit="/v1/review",original="keep_local",
+            payload=new[]{"modelId","baseVersion","captures","corrections_or_keyed_geometry"},
+            optionalMetadataCheck="/v1/frames",requiresPreflight=false},
         reference=new {modelId="cn-cq-shibati-lantern-court",baseVersion=3},
         workflows=new {
             inspect=new[]{"search","parts","geometry","outlines"},
             contribute=new[]{"search","parts","review","refine","validate","git_pr"},
+            video=new[]{"review","refine","validate","git_pr"},
+            terrain=new[]{"terrain","review","refine","terrain","translate","git_pr"},
             compare=new[]{"snapshot","outlines","review"}, export=new[]{"validate","translate","preview"},
             maintainer=new[]{"check_revision","review","verify_provenance","check_ci","decide_on_request"}
         },
-        actions=new[]{"search","parts","geometry","validate","outlines","snapshot","review","refine","translate","preview"}
+        actions=new[]{"search","parts","geometry","frames","terrain","validate","outlines","snapshot","review","refine","translate","preview"}
             .Select(id=>new {id,method="POST",path="/v1/"+id,mcp="earth_"+id})
     };
 
@@ -84,6 +90,7 @@ static class AgentApi
             (m.Id+" "+m.Title+" "+m.Title_en).Contains(q.Text,StringComparison.OrdinalIgnoreCase)))
             .Select(m=>new{modelId=m.Id,baseVersion=m.Version,m.Kind,m.Title,m.Title_en,m.Lat,m.Lon,m.Unit,
                 partCount=m.Parts?.Length,viewCount=m.Captures?.Length,
+                controlCount=m.Kind=="terrain"?(int?)Ground.Active(m).Length:null,
                 distanceM=q.Lat.HasValue && m.Lat.HasValue ? (double?)Math.Round(Distance(q.Lat.Value,q.Lon!.Value,m.Lat.Value,m.Lon!.Value),2) : null})
             .Where(m=>q.RadiusM==null || m.distanceM<=q.RadiusM)
             .OrderBy(m=>m.distanceM).ThenBy(m=>m.modelId,StringComparer.Ordinal).ToArray();
@@ -91,7 +98,7 @@ static class AgentApi
             items=result.Skip(q.Offset).Take(q.Limit)};
     }
 
-    public static string Basis(Part p) => p.Detail==0?"inferred":p.Detail==1?"observed-outline":p.Evidence!.Length>1?"multiple-views":"single-view";
+    public static string Basis(Part p,int sources) => p.Detail==0?"inferred":p.Detail==1?"observed-outline":sources>1?"multiple-views":"single-view";
     static string Shape(Part p)=>p.Surface!=null?"surface":p.Ellipsoids!=null?"ellipsoids":"box";
     static int Rows(Part p)=>p.Surface is { } s ? Math.Max(s.Vertices.Length,s.Indices.Length)/3 : p.Ellipsoids?.Length??1;
     static Part[] PartsOf(Recipe r) => r.Parts??throw new RecipeError("invalid_kind","/modelId","Building required.");
@@ -101,11 +108,12 @@ static class AgentApi
         if(q.Basis is not(null or "inferred" or "observed-outline" or "single-view" or "multiple-views"))
             throw new RecipeError("invalid_recipe","/basis","Unknown observation category.");
         var parts=PartsOf(r);
+        var count=r.SourceCounter();
         if(q.Part!=null && !parts.Any(p=>p.Key==q.Part))throw new RecipeError("unknown_part","/part","Unknown part.");
-        var subset=parts.Where(p=>(q.Part==null||q.Part==p.Key)&&(q.Basis==null||Basis(p)==q.Basis)).ToArray();
+        var subset=parts.Where(p=>(q.Part==null||q.Part==p.Key)&&(q.Basis==null||Basis(p,count(p))==q.Basis)).ToArray();
         return new{modelId=r.Id,baseVersion=r.Version,total=subset.Length,offset=q.Offset,nextOffset=Next(q.Offset,q.Limit,subset.Length),
             items=subset.Skip(q.Offset).Take(q.Limit).Select(p=>new{
-                part=p.Key,shape=Shape(p),basis=Basis(p),detail=p.Detail,views=p.Evidence?.Select(x=>x.View).ToArray()??[],
+                part=p.Key,shape=Shape(p),basis=Basis(p,count(p)),detail=p.Detail,views=p.Evidence?.Select(x=>x.View).ToArray()??[],
                 triangles=Mesh.TrianglesFor(p),rows=Rows(p),p.Color,p.Finish,
                 priorStates=r.History?.Count(e=>e.Part.Key==p.Key)??0
             })};
@@ -119,7 +127,7 @@ static class AgentApi
         int total=Rows(part);
         if(q.Offset>=total)throw new RecipeError("invalid_recipe","/offset","Offset exceeds available geometry.");
         T[] Slice<T>(T[] a) => a.AsSpan(Math.Min(q.Offset*3,a.Length),Math.Max(0,Math.Min(q.Limit*3,a.Length-q.Offset*3))).ToArray();
-        return new{modelId=r.Id,baseVersion=r.Version,part=part.Key,shape=Shape(part),basis=Basis(part),
+        return new{modelId=r.Id,baseVersion=r.Version,part=part.Key,shape=Shape(part),basis=Basis(part,r.SourceCounter()(part)),
             unit=r.Unit,frame="east-north-up",r.Lat,r.Lon,part.Center,part.Yaw,part.Size,part.Color,part.Finish,
             offset=q.Offset,total,nextOffset=Next(q.Offset,q.Limit,total),
             vertexCount=part.Surface?.Vertices.Length/3,triangleCount=Mesh.TrianglesFor(part),

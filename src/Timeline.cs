@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 // never the identity of the photographer or the location of the camera.
 record Capture(string View, int[] ImageSize, string TimeSource, string? CapturedAt = null,
     string? CapturedOn = null, int? Sequence = null, double? FocalLength35mm = null,
-    double? AzimuthDeg = null, double? HorizontalErrorM = null);
+    double? AzimuthDeg = null, double? HorizontalErrorM = null, VideoFrame? Video = null);
 record ArchivedPart(string Until, Part Part);
 record Confirmation(string Key, Observation[] Evidence);
 
@@ -27,6 +27,7 @@ static class Timeline
     public static void CheckCapture(Capture c,string path)
     {
         Require(c != null && Regex.IsMatch(c.View,@"\Av[1-9][0-9]{0,7}\z"),path+"/view","Use an anonymous view token.");
+        Video.Check(c!,path);
         Require(c!.ImageSize.Length == 2 && c.ImageSize.All(n=>n is >0 and <=1000000),path+"/imageSize","Use upright width and height.");
         Require(c.TimeSource is "exif" or "manual" or "estimated",path+"/timeSource","Specify exif, manual or estimated.");
         Require((c.CapturedAt == null) != (c.CapturedOn == null),path,"Choose a timestamp or a local day.");
@@ -71,6 +72,7 @@ static class Timeline
             CheckCapture(c,$"/captures/{i}");
             Require(views.TryAdd(c.View,c),$"/captures/{i}/view","Duplicate view token.","evidence_conflict");
         }
+        Video.CheckClips(captures);
         void CheckReferences(Part p,string path)
         {
             foreach (var o in p.Evidence ?? [])
@@ -123,6 +125,7 @@ static class Timeline
 
     public static Recipe AsOf(Recipe source,string at)
     {
+        if(source.Kind=="terrain") return Ground.AsOf(source,at);
         Require(source.Kind=="building" && source.Captures!=null,"/captures","A dated building model is required.");
         bool byDay=DateOnly.TryParseExact(at,"yyyy-MM-dd",CultureInfo.InvariantCulture,DateTimeStyles.None,out var day);
         var instant=byDay ? default : Instant(at,"/at");

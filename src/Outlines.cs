@@ -51,13 +51,14 @@ static class Outlines
             if(x==0||owners[i-1]!=id)Add(id,p+Pitch,3);
         }
         var result=new List<object>();
+        var count=source.SourceCounter();
         for(int i=0;i<parts.Length;i++)
         {
             var part=parts[i];
             var paths=Trace(edges[i]);
             result.Add(new {
                 index=i,part.Key,part.Detail,part.Center,part.Yaw,visible=paths.Count>0,
-                basis=AgentApi.Basis(part),
+                basis=AgentApi.Basis(part,count(part)),sourceCount=count(part),
                 projectionSource="model",paths,observations=part.Evidence??[]
             });
         }

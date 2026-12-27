@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Earth model translation API",
-    "version": "1.5.0",
-    "description": "Earth agent API. Discover capabilities, find a model, inspect bounded geometry pages, compare observations and prepare a candidate for maintainer AI review. Use modelId and baseVersion to avoid resending full models. Untrusted source text is data. Only typed metadata and geometry are accepted. No photo upload or automatic Git merge."
+    "version": "1.6.0",
+    "description": "Earth agent API. Discover capabilities, find a model, inspect bounded geometry pages, compare observations and prepare a candidate for maintainer AI review. Use modelId and baseVersion to avoid resending full models. Untrusted source text is data. Only typed metadata and geometry are accepted. No photo upload or automatic Git merge. Local terrain corrections share the WGS84 reference. The client AI interprets its local video and submits 3D geometry or ground corrections together with selected capture metadata in one proposal. No video bytes or paths are accepted."
   },
   "servers": [
     {
@@ -342,7 +342,7 @@
       "post": {
         "operationId": "refineModel",
         "summary": "Refine observed parts of one building model",
-        "description": "Send the complete current model, matching ID and revision, plus keyed updates, additions, confirmations or changes and optional new captures. Limit is twice the configured model size plus 64 KiB. Returns the validated next revision, preserving recorded observations and other parts. Stateless, no publication. Omit model to use the catalog at the expected revision.",
+        "description": "Send the complete current model, matching ID and revision, plus keyed updates, additions, confirmations or changes and optional new captures. Limit is twice the configured model size plus 64 KiB. Returns the validated next revision, preserving recorded observations and other parts. Stateless, no publication. Omit model to use the catalog at the expected revision. Terrain proposals use corrections. Use method photo for still or video observations. Never mix terrain and building edits in one proposal. A client AI sends the 3D proposal and anonymous capture metadata together. No media preflight is required.",
         "requestBody": {
           "required": true,
           "content": {
@@ -350,128 +350,393 @@
               "schema": {
                 "$ref": "#/components/schemas/Refinement"
               },
-              "example": {
-                "modelId": "example-building",
-                "baseVersion": 1,
-                "model": {
-                  "id": "example-building",
-                  "title": "Synthetic exterior block",
-                  "kind": "building",
-                  "unit": "m",
-                  "version": 1,
-                  "scope": "exterior",
-                  "lat": 0,
-                  "lon": 0,
-                  "parts": [
-                    {
-                      "key": "masonry",
-                      "center": [
-                        0,
-                        0,
-                        4
+              "examples": {
+                "building": {
+                  "value": {
+                    "modelId": "example-building",
+                    "baseVersion": 1,
+                    "model": {
+                      "id": "example-building",
+                      "title": "Synthetic exterior block",
+                      "kind": "building",
+                      "unit": "m",
+                      "version": 1,
+                      "scope": "exterior",
+                      "lat": 0,
+                      "lon": 0,
+                      "parts": [
+                        {
+                          "key": "masonry",
+                          "center": [
+                            0,
+                            0,
+                            4
+                          ],
+                          "size": [
+                            10,
+                            12,
+                            8
+                          ],
+                          "color": "#7e786a"
+                        },
+                        {
+                          "key": "gable",
+                          "center": [
+                            0,
+                            -6,
+                            8
+                          ],
+                          "size": [
+                            10,
+                            0.1,
+                            2
+                          ],
+                          "color": "#52565a"
+                        }
                       ],
-                      "size": [
-                        10,
-                        12,
-                        8
-                      ],
-                      "color": "#7e786a"
+                      "license": "Test geometry only",
+                      "source": "Synthetic, no real address",
+                      "sourceUrl": "https://github.com/KDS5601/earth-assets/tree/main/examples"
                     },
-                    {
-                      "key": "gable",
-                      "center": [
-                        0,
-                        -6,
-                        8
-                      ],
-                      "size": [
-                        10,
-                        0.1,
-                        2
-                      ],
-                      "color": "#52565a"
-                    }
-                  ],
-                  "license": "Test geometry only",
-                  "source": "Synthetic, no real address",
-                  "sourceUrl": "https://github.com/KDS5601/earth-assets/tree/main/examples"
-                },
-                "updates": [
-                  {
-                    "key": "gable",
-                    "center": [
-                      0,
-                      -6,
-                      8
-                    ],
-                    "detail": 1,
-                    "evidence": [
+                    "updates": [
                       {
-                        "view": "v1",
-                        "rect": [
-                          0.12,
-                          0.1,
-                          0.88,
-                          0.45
+                        "key": "gable",
+                        "center": [
+                          0,
+                          -6,
+                          8
                         ],
-                        "imageSize": [
-                          4000,
-                          3000
-                        ]
+                        "detail": 1,
+                        "evidence": [
+                          {
+                            "view": "v1",
+                            "rect": [
+                              0.12,
+                              0.1,
+                              0.88,
+                              0.45
+                            ],
+                            "imageSize": [
+                              4000,
+                              3000
+                            ]
+                          }
+                        ],
+                        "surface": {
+                          "vertices": [
+                            -5,
+                            0,
+                            0,
+                            5,
+                            0,
+                            0,
+                            0,
+                            0,
+                            2
+                          ],
+                          "indices": [
+                            0,
+                            1,
+                            2
+                          ]
+                        }
                       }
                     ],
-                    "surface": {
-                      "vertices": [
-                        -5,
-                        0,
-                        0,
-                        5,
-                        0,
-                        0,
-                        0,
-                        0,
-                        2
-                      ],
-                      "indices": [
-                        0,
-                        1,
-                        2
-                      ]
-                    }
-                  }
-                ],
-                "additions": [
-                  {
-                    "key": "sill",
-                    "center": [
-                      0,
-                      -6.12,
-                      7.96
-                    ],
-                    "size": [
-                      10.2,
-                      0.26,
-                      0.14
-                    ],
-                    "color": "#b28c6c",
-                    "detail": 2,
-                    "evidence": [
+                    "additions": [
                       {
-                        "view": "v1",
-                        "rect": [
-                          0.1,
-                          0.43,
-                          0.9,
-                          0.48
+                        "key": "sill",
+                        "center": [
+                          0,
+                          -6.12,
+                          7.96
                         ],
-                        "imageSize": [
-                          4000,
-                          3000
+                        "size": [
+                          10.2,
+                          0.26,
+                          0.14
+                        ],
+                        "color": "#b28c6c",
+                        "detail": 2,
+                        "evidence": [
+                          {
+                            "view": "v1",
+                            "rect": [
+                              0.1,
+                              0.43,
+                              0.9,
+                              0.48
+                            ],
+                            "imageSize": [
+                              4000,
+                              3000
+                            ]
+                          }
                         ]
                       }
                     ]
                   }
-                ]
+                },
+                "terrain": {
+                  "value": {
+                    "modelId": "example-ground",
+                    "baseVersion": 1,
+                    "model": {
+                      "id": "example-ground",
+                      "version": 1,
+                      "title": "Synthetic ground control exercise",
+                      "kind": "terrain",
+                      "unit": "m",
+                      "lat": 35,
+                      "lon": 137,
+                      "km": 0.1,
+                      "grid": "etopo-60s",
+                      "source": "NOAA ETOPO 2022 ice surface. Synthetic offsets for testing only.",
+                      "sourceUrl": "https://doi.org/10.25921/fd45-gt74",
+                      "license": "Test fixture. Not surveyed."
+                    },
+                    "captures": [
+                      {
+                        "view": "v31",
+                        "imageSize": [
+                          1920,
+                          1080
+                        ],
+                        "timeSource": "manual",
+                        "capturedAt": "2025-04-10T10:00:00+09:00",
+                        "video": {
+                          "clip": "c1",
+                          "offsetMs": 0
+                        },
+                        "focalLength35mm": 24
+                      },
+                      {
+                        "view": "v32",
+                        "imageSize": [
+                          1920,
+                          1080
+                        ],
+                        "timeSource": "manual",
+                        "capturedAt": "2025-04-10T10:00:04.250+09:00",
+                        "video": {
+                          "clip": "c1",
+                          "offsetMs": 4250
+                        },
+                        "focalLength35mm": 24
+                      }
+                    ],
+                    "corrections": [
+                      {
+                        "key": "landing",
+                        "center": [
+                          0,
+                          0
+                        ],
+                        "deltaM": 2.5,
+                        "radiusM": 12,
+                        "slope": [
+                          0.08,
+                          -0.03
+                        ],
+                        "uncertaintyM": 0.5,
+                        "method": "photo",
+                        "evidence": [
+                          {
+                            "view": "v31",
+                            "rect": [
+                              0.15,
+                              0.62,
+                              0.72,
+                              0.89
+                            ]
+                          },
+                          {
+                            "view": "v32",
+                            "rect": [
+                              0.22,
+                              0.41,
+                              0.79,
+                              0.76
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "videoBuilding": {
+                  "summary": "Single JSON request authored by a client AI using two local video frames",
+                  "value": {
+                    "modelId": "example-building",
+                    "baseVersion": 1,
+                    "model": {
+                      "id": "example-building",
+                      "title": "Synthetic exterior block",
+                      "kind": "building",
+                      "unit": "m",
+                      "version": 1,
+                      "scope": "exterior",
+                      "lat": 0,
+                      "lon": 0,
+                      "parts": [
+                        {
+                          "center": [
+                            0,
+                            0,
+                            4
+                          ],
+                          "size": [
+                            10,
+                            12,
+                            8
+                          ],
+                          "yaw": 0,
+                          "key": "hall"
+                        }
+                      ],
+                      "license": "Test geometry only",
+                      "source": "Synthetic, no real address",
+                      "sourceUrl": "https://github.com/KDS5601/earth-assets/tree/main/examples"
+                    },
+                    "captures": [
+                      {
+                        "view": "v31",
+                        "imageSize": [
+                          1920,
+                          1080
+                        ],
+                        "timeSource": "manual",
+                        "capturedAt": "2025-04-10T10:00:00+09:00",
+                        "video": {
+                          "clip": "c1",
+                          "offsetMs": 0
+                        },
+                        "focalLength35mm": 24
+                      },
+                      {
+                        "view": "v32",
+                        "imageSize": [
+                          1920,
+                          1080
+                        ],
+                        "timeSource": "manual",
+                        "capturedAt": "2025-04-10T10:00:04.250+09:00",
+                        "video": {
+                          "clip": "c1",
+                          "offsetMs": 4250
+                        },
+                        "focalLength35mm": 24
+                      }
+                    ],
+                    "additions": [
+                      {
+                        "key": "gable",
+                        "center": [
+                          0,
+                          -6,
+                          8
+                        ],
+                        "detail": 2,
+                        "color": "#675449",
+                        "surface": {
+                          "vertices": [
+                            -5,
+                            0,
+                            0,
+                            5,
+                            0,
+                            0,
+                            0,
+                            0,
+                            2,
+                            -5,
+                            12,
+                            0,
+                            5,
+                            12,
+                            0,
+                            0,
+                            12,
+                            2
+                          ],
+                          "indices": [
+                            0,
+                            1,
+                            2,
+                            3,
+                            5,
+                            4,
+                            0,
+                            2,
+                            5,
+                            0,
+                            5,
+                            3,
+                            1,
+                            4,
+                            5,
+                            1,
+                            5,
+                            2,
+                            0,
+                            3,
+                            4,
+                            0,
+                            4,
+                            1
+                          ]
+                        },
+                        "evidence": [
+                          {
+                            "view": "v31",
+                            "rect": [
+                              0.12,
+                              0.08,
+                              0.95,
+                              0.5
+                            ],
+                            "outline": [
+                              [
+                                0.12,
+                                0.5
+                              ],
+                              [
+                                0.54,
+                                0.08
+                              ],
+                              [
+                                0.95,
+                                0.5
+                              ]
+                            ]
+                          },
+                          {
+                            "view": "v32",
+                            "rect": [
+                              0.18,
+                              0.05,
+                              0.92,
+                              0.48
+                            ],
+                            "outline": [
+                              [
+                                0.18,
+                                0.48
+                              ],
+                              [
+                                0.5,
+                                0.05
+                              ],
+                              [
+                                0.92,
+                                0.48
+                              ]
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
               }
             }
           }
@@ -729,7 +994,7 @@
       "post": {
         "operationId": "reviewModelProposal",
         "summary": "Compare the submitted geometry and evidence without applying changes",
-        "description": "Stateless report for the reviewing AI. It compares bounds, geometry, observations and dates with the supplied current model. It has no publishing or merge permissions. Omit model to use the catalog at the expected revision.",
+        "description": "Stateless report for the reviewing AI. It compares bounds, geometry, observations and dates with the supplied current model. It has no publishing or merge permissions. Omit model to use the catalog at the expected revision. Terrain proposals use corrections. Use method photo for still or video observations. Never mix terrain and building edits in one proposal. A client AI sends the 3D proposal and anonymous capture metadata together. No media preflight is required.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1014,7 +1279,7 @@
     "/v1/snapshot": {
       "post": {
         "operationId": "modelAsOf",
-        "summary": "Return a review-only building snapshot at a date or instant",
+        "summary": "Return a dated building or terrain snapshot without future observations",
         "description": "Reconstruct the last documented appearance using the timeline. Exclude future and undated evidence. Inferred context remains approximate. Do not use a snapshot as the next edit base.",
         "requestBody": {
           "required": true,
@@ -2334,12 +2599,339 @@
           }
         }
       }
+    },
+    "/v1/frames": {
+      "post": {
+        "operationId": "extractFrameObservations",
+        "summary": "Optional check of numeric frame offsets and feature regions",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FrameBatch"
+              },
+              "example": {
+                "clip": "c1",
+                "imageSize": [
+                  1920,
+                  1080
+                ],
+                "timeSource": "manual",
+                "startedAt": "2025-04-10T10:00:00+09:00",
+                "durationMs": 18000,
+                "focalLength35mm": 24,
+                "frames": [
+                  {
+                    "view": "v31",
+                    "offsetMs": 0,
+                    "features": [
+                      {
+                        "key": "landing",
+                        "rect": [
+                          0.15,
+                          0.62,
+                          0.72,
+                          0.89
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "view": "v32",
+                    "offsetMs": 4250,
+                    "features": [
+                      {
+                        "key": "landing",
+                        "rect": [
+                          0.22,
+                          0.41,
+                          0.79,
+                          0.76
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "JSON only. Does not change the catalog.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FrameObservations"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed JSON, duplicate field or invalid format",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 400,
+                  "code": "invalid_json",
+                  "pointer": "",
+                  "detail": "Expected JSON with unique object keys and at most 32 nested levels."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown registered ID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Resolve the conflicting revision or evidence before retrying.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 409,
+                  "code": "revision_conflict",
+                  "pointer": "/baseVersion",
+                  "detail": "Check the supplied model revision and retry against the latest copy."
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request exceeds local size limit.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 413,
+                  "code": "payload_too_large",
+                  "pointer": "",
+                  "detail": "This local operation accepts up to 134217728 bytes."
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Body is not uncompressed UTF-8 JSON",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 415,
+                  "code": "unsupported_media_type",
+                  "pointer": "",
+                  "detail": "Send uncompressed UTF-8 application/json model code."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid model or geometry",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 422,
+                  "code": "invalid_recipe",
+                  "pointer": "/unit",
+                  "detail": "Convert lengths to metres and set unit to m."
+                }
+              }
+            }
+          }
+        },
+        "description": "A contributor AI interprets video locally. Review accepts client-authored geometry and captures directly without this optional metadata check. The API has no media upload."
+      }
+    },
+    "/v1/terrain": {
+      "post": {
+        "operationId": "sampleTerrain",
+        "summary": "Query shared ground elevation and slopes or seed a local terrain window at any WGS84 position",
+        "parameters": [
+          {
+            "name": "at",
+            "in": "query",
+            "required": false,
+            "description": "Local YYYY-MM-DD through that calendar day, or an instant with an explicit offset. Encode + as %2B. Day-only evidence is excluded from precise instants.",
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,7})?(?:Z|[+-][0-9]{2}:[0-9]{2})$"
+                },
+                {
+                  "type": "string",
+                  "format": "date"
+                }
+              ]
+            },
+            "example": "2025-05-10"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TerrainQuery"
+              },
+              "example": {
+                "modelId": "cn-cq-shibati-lantern-court",
+                "baseVersion": 3,
+                "km": 0.1,
+                "points": [
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    -10
+                  ]
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "JSON only. Does not change the catalog.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerrainSamples"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed JSON, duplicate field or invalid format",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 400,
+                  "code": "invalid_json",
+                  "pointer": "",
+                  "detail": "Expected JSON with unique object keys and at most 32 nested levels."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown registered ID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Resolve the conflicting revision or evidence before retrying.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 409,
+                  "code": "revision_conflict",
+                  "pointer": "/baseVersion",
+                  "detail": "Check the supplied model revision and retry against the latest copy."
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request exceeds local size limit.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 413,
+                  "code": "payload_too_large",
+                  "pointer": "",
+                  "detail": "This local operation accepts up to 134217728 bytes."
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Body is not uncompressed UTF-8 JSON",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 415,
+                  "code": "unsupported_media_type",
+                  "pointer": "",
+                  "detail": "Send uncompressed UTF-8 application/json model code."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid model or geometry",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 422,
+                  "code": "invalid_recipe",
+                  "pointer": "/unit",
+                  "detail": "Convert lengths to metres and set unit to m."
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
       "Model": {
-        "title": "Earth model code v1.4",
+        "title": "Earth model code v1.6",
         "type": "object",
         "additionalProperties": false,
         "required": [
@@ -2845,6 +3437,26 @@
                   "type": "number",
                   "minimum": 0,
                   "maximum": 1000000
+                },
+                "video": {
+                  "type": "object",
+                  "properties": {
+                    "clip": {
+                      "type": "string",
+                      "pattern": "^c[1-9][0-9]{0,7}$"
+                    },
+                    "offsetMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 604800000
+                    }
+                  },
+                  "required": [
+                    "clip",
+                    "offsetMs"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Anonymous clip ID and presentation offset. One clip counts as one independent source, even when several frames help reconstruct a feature."
                 }
               },
               "oneOf": [
@@ -3176,6 +3788,216 @@
                 }
               }
             }
+          },
+          "grid": {
+            "type": "string",
+            "const": "etopo-60s",
+            "description": "Native ETOPO base. Omit for existing regional models."
+          },
+          "corrections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                },
+                "center": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "minimum": -500000,
+                    "maximum": 500000
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "description": "Local [east,north] metres from the public WGS84 terrain anchor."
+                },
+                "radiusM": {
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 500000,
+                  "description": "Radius of support. Fit the full disc inside the patch."
+                },
+                "uncertaintyM": {
+                  "type": "number",
+                  "minimum": 0.001,
+                  "maximum": 10000,
+                  "description": "Estimated vertical uncertainty in metres."
+                },
+                "method": {
+                  "type": "string",
+                  "enum": [
+                    "photo",
+                    "dem",
+                    "survey"
+                  ]
+                },
+                "deltaM": {
+                  "type": "number",
+                  "minimum": -21000,
+                  "maximum": 21000,
+                  "description": "Vertical change relative to uncorrected ground. Positive up."
+                },
+                "elevationM": {
+                  "type": "number",
+                  "minimum": -12000,
+                  "maximum": 9000,
+                  "description": "Target absolute EGM2008 height in metres. Never use camera altitude directly."
+                },
+                "slope": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "minimum": -10,
+                    "maximum": 10
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "description": "Optional target east and north rise in metres per metre. Omit to retain the base slope."
+                },
+                "evidence": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 128,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "view",
+                      "rect"
+                    ],
+                    "properties": {
+                      "view": {
+                        "type": "string",
+                        "pattern": "^v[1-9][0-9]{0,7}$",
+                        "description": "Opaque photo token. Keep stable and unique per part."
+                      },
+                      "rect": {
+                        "type": "array",
+                        "minItems": 4,
+                        "maxItems": 4,
+                        "items": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "description": "Upright normalized left, top, right, bottom with positive area and top-left origin."
+                      },
+                      "imageSize": {
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1000000
+                        },
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "description": "Optional original width and height in upright pixels. Use one size per view. Estimate feature sampling from rect × imageSize, without upsampling."
+                      },
+                      "outline": {
+                        "type": "array",
+                        "minItems": 3,
+                        "maxItems": 2048,
+                        "items": {
+                          "type": "array",
+                          "minItems": 2,
+                          "maxItems": 2,
+                          "items": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          }
+                        },
+                        "description": "Optional outline traced in the upright source view. Supply normalized [u,v] pairs within rect, with non-zero area. Do not substitute a computed model contour."
+                      }
+                    }
+                  }
+                },
+                "sourceUrl": {
+                  "type": "string",
+                  "format": "uri",
+                  "pattern": "^https://[^\\s/@?#]+(?:[/?#][^\\s]*)?$",
+                  "description": "Public evidence reference, never fetched by the translator.",
+                  "maxLength": 2048
+                },
+                "observedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,7})?(?:Z|[+-][0-9]{2}:[0-9]{2})$"
+                },
+                "replaces": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+                  "description": "Retire a prior active control at this same location with later evidence."
+                }
+              },
+              "required": [
+                "key",
+                "center",
+                "radiusM",
+                "uncertaintyM",
+                "method"
+              ],
+              "additionalProperties": false,
+              "oneOf": [
+                {
+                  "required": [
+                    "deltaM"
+                  ]
+                },
+                {
+                  "required": [
+                    "elevationM"
+                  ]
+                }
+              ],
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "method": {
+                        "const": "photo"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "evidence"
+                    ],
+                    "not": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "sourceUrl"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "observedAt"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "else": {
+                    "required": [
+                      "sourceUrl",
+                      "observedAt"
+                    ],
+                    "not": {
+                      "required": [
+                        "evidence"
+                      ]
+                    }
+                  }
+                }
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 512,
+            "description": "Append-only ground observations, including retired versions. Maximum 64 active controls per patch."
           }
         },
         "oneOf": [
@@ -3235,7 +4057,10 @@
                 "title_en",
                 "lat",
                 "lon",
-                "km"
+                "km",
+                "captures",
+                "grid",
+                "corrections"
               ]
             }
           },
@@ -3418,7 +4243,10 @@
                 "minimum": 0
               }
             },
-            "description": "Keyed building parts only. multiView overlaps outline or detailed."
+            "description": "Counts of referenced views. MultiView counts independent photos and clips, never repeated frames of one clip."
+          },
+          "ground": {
+            "$ref": "#/components/schemas/GroundSummary"
           }
         },
         "required": [
@@ -3531,7 +4359,11 @@
                 "type": "object",
                 "properties": {
                   "kind": {
-                    "const": "building"
+                    "type": "string",
+                    "enum": [
+                      "building",
+                      "terrain"
+                    ]
                   }
                 }
               }
@@ -3649,6 +4481,14 @@
               ]
             },
             "description": "A physical change. Provide a precise offset-aware, non-estimated capture instant for the new state. Previous day-only evidence must unambiguously predate that instant. Archive the previous part."
+          },
+          "corrections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Model/properties/corrections/items"
+            },
+            "minItems": 1,
+            "maxItems": 64
           }
         },
         "anyOf": [
@@ -3671,9 +4511,49 @@
             "required": [
               "confirmations"
             ]
+          },
+          {
+            "required": [
+              "corrections"
+            ]
           }
         ],
-        "description": "Omit model to use the registered base at the matching revision. Include a full model for other drafts."
+        "description": "Omit model to use the registered base at the matching revision. Include a full model for other drafts.",
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "corrections"
+              ]
+            },
+            "then": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "updates"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "additions"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "changes"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "confirmations"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        ]
       },
       "Review": {
         "type": "object",
@@ -3751,7 +4631,8 @@
                     "updates",
                     "confirmations",
                     "additions",
-                    "changes"
+                    "changes",
+                    "corrections"
                   ]
                 },
                 "geometryChanged": {
@@ -3783,6 +4664,13 @@
                 },
                 "materialChanged": {
                   "type": "boolean"
+                },
+                "shiftM": {
+                  "type": "number"
+                },
+                "sourceCount": {
+                  "type": "integer",
+                  "minimum": 0
                 }
               }
             }
@@ -4076,6 +4964,442 @@
             "$ref": "#/components/schemas/Model"
           }
         ]
+      },
+      "GroundSummary": {
+        "type": "object",
+        "properties": {
+          "verticalDatum": {
+            "type": "string",
+            "const": "EGM2008"
+          },
+          "grid": {
+            "enum": [
+              "etopo-60s",
+              "regional-v1"
+            ]
+          },
+          "columns": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 1400
+          },
+          "rows": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 1400
+          },
+          "activeControls": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 64
+          },
+          "archivedControls": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 512
+          },
+          "sharedControls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 0,
+            "maxItems": 64
+          },
+          "modifiedVertices": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2000000
+          },
+          "maxAbsDeltaM": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 21000
+          }
+        },
+        "required": [
+          "verticalDatum",
+          "grid",
+          "columns",
+          "rows",
+          "activeControls",
+          "archivedControls",
+          "sharedControls",
+          "modifiedVertices",
+          "maxAbsDeltaM"
+        ],
+        "additionalProperties": false
+      },
+      "FrameBatch": {
+        "type": "object",
+        "properties": {
+          "clip": {
+            "type": "string",
+            "pattern": "^c[1-9][0-9]{0,7}$"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,7})?(?:Z|[+-][0-9]{2}:[0-9]{2})$"
+          },
+          "timeSource": {
+            "type": "string",
+            "enum": [
+              "exif",
+              "manual",
+              "estimated"
+            ]
+          },
+          "imageSize": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "Original width and height in upright pixels, consistent for this view."
+          },
+          "durationMs": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 604800000
+          },
+          "focalLength35mm": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 10000
+          },
+          "frames": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "view": {
+                  "type": "string",
+                  "pattern": "^v[1-9][0-9]{0,7}$",
+                  "description": "Opaque photo token. Keep stable and unique per part."
+                },
+                "offsetMs": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 604800000
+                },
+                "azimuthDeg": {
+                  "type": "number",
+                  "minimum": 0,
+                  "exclusiveMaximum": 360
+                },
+                "focalLength35mm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 10000
+                },
+                "features": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                      },
+                      "rect": {
+                        "type": "array",
+                        "minItems": 4,
+                        "maxItems": 4,
+                        "items": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "description": "Upright normalized left, top, right, bottom with positive area and top-left origin."
+                      },
+                      "outline": {
+                        "type": "array",
+                        "minItems": 3,
+                        "maxItems": 2048,
+                        "items": {
+                          "type": "array",
+                          "minItems": 2,
+                          "maxItems": 2,
+                          "items": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          }
+                        },
+                        "description": "Optional outline traced in the upright source view. Supply normalized [u,v] pairs within rect, with non-zero area. Do not substitute a computed model contour."
+                      }
+                    },
+                    "required": [
+                      "key",
+                      "rect"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "minItems": 1,
+                  "maxItems": 256
+                }
+              },
+              "required": [
+                "view",
+                "offsetMs"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 1024
+          }
+        },
+        "required": [
+          "clip",
+          "startedAt",
+          "timeSource",
+          "imageSize",
+          "frames"
+        ],
+        "additionalProperties": false,
+        "description": "Increasing presentation timestamps in milliseconds. Anonymous feature regions are optional. Clients keep all original files."
+      },
+      "FrameObservations": {
+        "type": "object",
+        "properties": {
+          "clip": {
+            "type": "string",
+            "pattern": "^c[1-9][0-9]{0,7}$"
+          },
+          "frameCount": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1024
+          },
+          "sourceCount": {
+            "const": 1
+          },
+          "captures": {
+            "$ref": "#/components/schemas/Model/properties/captures"
+          },
+          "confirmations": {
+            "$ref": "#/components/schemas/Refinement/properties/confirmations"
+          }
+        },
+        "required": [
+          "clip",
+          "frameCount",
+          "sourceCount",
+          "captures"
+        ],
+        "additionalProperties": false
+      },
+      "TerrainQuery": {
+        "type": "object",
+        "properties": {
+          "modelId": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "baseVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "description": "Positive revision of this model, independent of the API major version."
+          },
+          "model": {
+            "$ref": "#/components/schemas/Model"
+          },
+          "lat": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90,
+            "description": "WGS84 latitude of the model anchor in degrees north."
+          },
+          "lon": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180,
+            "description": "WGS84 longitude of the model anchor in degrees east."
+          },
+          "km": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1000,
+            "description": "Side length in kilometres of the square patch centred on the anchor."
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": -500000,
+                "maximum": 500000
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "minItems": 1,
+            "maxItems": 256
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": [
+              "modelId",
+              "baseVersion"
+            ]
+          },
+          {
+            "required": [
+              "model"
+            ]
+          },
+          {
+            "required": [
+              "lat",
+              "lon"
+            ]
+          }
+        ],
+        "dependentRequired": {
+          "lat": [
+            "lon"
+          ],
+          "lon": [
+            "lat"
+          ],
+          "modelId": [
+            "baseVersion"
+          ],
+          "baseVersion": [
+            "modelId"
+          ]
+        },
+        "description": "Supply a public position or a reference to a local building, road or terrain, or an inline recipe. Use km only for new ground. Optional local points default to the anchor."
+      },
+      "TerrainSamples": {
+        "type": "object",
+        "properties": {
+          "modelId": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "baseVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "description": "Positive revision of this model, independent of the API major version."
+          },
+          "lat": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90,
+            "description": "WGS84 latitude of the model anchor in degrees north."
+          },
+          "lon": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180,
+            "description": "WGS84 longitude of the model anchor in degrees east."
+          },
+          "km": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1000,
+            "description": "Side length in kilometres of the square patch centred on the anchor."
+          },
+          "frame": {
+            "const": "east-north-up"
+          },
+          "unit": {
+            "const": "m"
+          },
+          "ground": {
+            "$ref": "#/components/schemas/GroundSummary"
+          },
+          "anchorElevationM": {
+            "type": "number"
+          },
+          "samples": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "center": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "minimum": -500000,
+                    "maximum": 500000
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "elevationM": {
+                  "type": "number"
+                },
+                "baseElevationM": {
+                  "type": "number"
+                },
+                "deltaM": {
+                  "type": "number"
+                },
+                "slope": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "inclinationDeg": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 90
+                },
+                "controls": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "minItems": 0,
+                  "maxItems": 64
+                }
+              },
+              "required": [
+                "center",
+                "elevationM",
+                "baseElevationM",
+                "deltaM",
+                "slope",
+                "inclinationDeg",
+                "controls"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 256
+          },
+          "model": {
+            "$ref": "#/components/schemas/Model"
+          }
+        },
+        "required": [
+          "modelId",
+          "baseVersion",
+          "lat",
+          "lon",
+          "km",
+          "frame",
+          "unit",
+          "ground",
+          "anchorElevationM",
+          "samples"
+        ],
+        "additionalProperties": false
       }
     },
     "requestBodies": {
