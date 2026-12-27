@@ -1,37 +1,8 @@
 using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Numerics;
-using System.Runtime.InteropServices;
-using System.Text.Json;
 
-record Part(double[] Center, double[] Size, double Yaw = 0);
-record Recipe(string Id, string Kind, int Version, string Title, string Unit, string Source,
-    string SourceUrl, string License, double? Lat = null, double? Lon = null, int Segments = 0,
-    double? Km = null, string? Scope = null, Part[]? Parts = null, double[][]? Points = null, double? Width = null, string? Title_en = null)
-{
-    public void Check()
-    {
-        bool Vec(double[]? a) => a is { Length: 3 } && a.All(x => double.IsFinite(x) && Math.Abs(x) <= 1000000);
-        if (Id is null || !System.Text.RegularExpressions.Regex.IsMatch(Id, @"\A[a-z0-9][a-z0-9-]{0,63}\z") ||
-           Version < 1 || Unit != "m" || string.IsNullOrWhiteSpace(Title) || string.IsNullOrWhiteSpace(Source) ||
-           string.IsNullOrWhiteSpace(License) || !Uri.TryCreate(SourceUrl, UriKind.Absolute, out var link) || link.Scheme != "https")
-            throw new InvalidDataException("Invalid id, version, unit, source or rights");
-        if (Kind != "planet" && !(Lat is >= -90 and <= 90 && Lon is >= -180 and <= 180))
-            throw new InvalidDataException("Invalid geographic anchor");
-        bool valid = Kind switch
-        {
-            "planet" => Segments is 360 or 1080 or 2160,
-            "terrain" => Km is > 0 and <= 1000,
-            "building" => (Scope is "exterior" or "shared") && Parts is { Length: > 0 and <= 2048 }
-                && Parts.All(p => Vec(p.Center) && Vec(p.Size) && p.Size.All(d => d > 0) && double.IsFinite(p.Yaw)),
-            "road" => Width is > 0 and <= 500 && Points is { Length: >= 2 and <= 16384 } && Points.All(Vec),
-            _ => false
-        };
-        if (!valid) throw new InvalidDataException("Invalid geometry or unsupported kind: " + Id);
-    }
-}
-
-sealed class Mesh
+sealed partial class Mesh
 {
     readonly List<Vector3> positions = new(), colors = new();
     readonly List<int> triangles = new();
@@ -40,6 +11,8 @@ sealed class Mesh
     public Vector3 Min => positions.Aggregate(Vector3.Min);
     public Vector3 Max => positions.Aggregate(Vector3.Max);
     public IReadOnlyList<Vector3> Positions => positions;
+    internal IReadOnlyList<Vector3> Colors => colors;
+    internal IReadOnlyList<int> Indices => triangles;
 
     static short[] Grid(string name, int width, int height, int rows)
     {
@@ -85,26 +58,39 @@ sealed class Mesh
     void Triangle(int a, int b, int c) { triangles.Add(a); triangles.Add(b); triangles.Add(c); }
     void Quad(int a, int b, int c, int d) { Triangle(a, b, d); Triangle(d, b, c); }
 
+    internal TerrainSurface? GroundField {get; private set;}
+    internal static GroundCatalog RegisteredGround {get; set;} = new([]);
+    internal static TerrainSurface Field(Recipe r, GroundCatalog? catalog=null) =>
+        new(r,world.Value,korea.Value,catalog??RegisteredGround);
+
     void Surface(Recipe r)
     {
-        bool global = r.Kind == "planet";
-        var spacing = r.Lat is >= 29 and <= 43 && r.Lon is >= 121 and <= 135 ? 1.6 : 10;
-        int n = global ? r.Segments : Math.Clamp((int)Math.Ceiling(r.Km!.Value / spacing / 2) * 2, 24, 320);
-        int count = global ? 2 + n * (n / 2 - 1) : (n + 1) * (n + 1);
-        double[] data = new double[count * 4];
-        int written = global ? Relief.EarthVertices(world.Value, korea.Value, n, data, count) :
-            Relief.RegionVertices(world.Value, korea.Value, n, r.Lat!.Value, r.Lon!.Value, r.Km!.Value, data, count);
-        if (written != count) throw new InvalidDataException("Invalid grid size");
-        positions.EnsureCapacity(count); colors.EnsureCapacity(count); triangles.EnsureCapacity(count * 6);
-        for (int p = 0; p < data.Length; p += 4) Vertex(new Vector3((float)data[p], (float)data[p + 1], (float)data[p + 2]), Tint(data[p + 3]));
-        if (!global)
+        if (r.Tile is [int col, int row]) { GlobeTile(col,row); return; }
+        if(r.Kind=="terrain")
         {
-            for (int j = 0; j < n; j++) for (int i = 0; i < n; i++)
+            GroundField=Field(r);
+            int pitch=GroundField.East.Length,rows=GroundField.South.Length;
+            int length=pitch*rows;
+            positions.EnsureCapacity(length); colors.EnsureCapacity(length);
+            triangles.EnsureCapacity((pitch-1)*(rows-1)*6);
+            int index=0;
+            foreach(float z in GroundField.South)foreach(float x in GroundField.East)
             {
-                int k = j * (n + 1) + i; Quad(k, k + n + 1, k + n + 2, k + 1);
+                float y=GroundField.Heights[index++];
+                Vertex(new Vector3(x,y,z),Tint(y));
+            }
+            for (int j=0;j<rows-1;j++)for(int i=0;i<pitch-1;i++)
+            {
+                int k=j*pitch+i; Quad(k,k+pitch,k+pitch+1,k+1);
             }
             return;
         }
+        int n=r.Segments;
+        int count=2+n*(n/2-1);
+        double[] data=new double[count*4];
+        if(Relief.EarthVertices(world.Value,korea.Value,n,data,count)!=count)throw new InvalidDataException("Invalid grid size");
+        positions.EnsureCapacity(count); colors.EnsureCapacity(count); triangles.EnsureCapacity(count*6);
+        for (int p = 0; p < data.Length; p += 4) Vertex(new Vector3((float)data[p], (float)data[p + 1], (float)data[p + 2]), Tint(data[p + 3]));
         for (int i = 0; i < n; i++)
         {
             int next = (i + 1) % n;
@@ -121,10 +107,39 @@ sealed class Mesh
 
     void Buildings(Recipe recipe)
     {
-        foreach (var part in recipe.Parts!)
+        for (int partIndex = 0; partIndex < recipe.Parts!.Length; partIndex++)
         {
-            var size = Point(part.Size); var center = Point(part.Center);
-            var turn = Matrix4x4.CreateRotationY((float)(part.Yaw * Math.PI / 180));
+            var part = recipe.Parts[partIndex];
+            var color = Linear(part.Color == null ? 0xd8d2c4 : Convert.ToInt32(part.Color[1..], 16));
+            var center = Point(part.Center);
+            var turn = Matrix4x4.CreateRotationY((float)((part.Yaw % 360) * Math.PI / 180));
+            if (part.Finish != null)
+                finishes.Add(new FinishRange(part.Finish, Vertices, part.Surface?.Vertices.Length / 3 ?? 24,
+                    triangles.Count, part.Surface?.Indices.Length ?? 36, Matrix4x4.Transpose(turn), center));
+            if (part.Ellipsoids is { } bodies)
+            {
+                foreach (var body in bodies) Ellipsoid(body, center, turn, color);
+                continue;
+            }
+            if (part.Surface is { } s)
+            {
+                int start = Vertices;
+                for (int j = 0; j < s.Vertices.Length; j += 3)
+                {
+                    var v = new Vector3((float)s.Vertices[j], (float)s.Vertices[j+2], -(float)s.Vertices[j+1]);
+                    Vertex(center + Vector3.Transform(v, turn), color);
+                }
+                for (int j = 0; j < s.Indices.Length; j += 3)
+                {
+                    int a = start + s.Indices[j], b = start + s.Indices[j+1], c = start + s.Indices[j+2];
+                    var normal = Vector3.Cross(positions[b]-positions[a], positions[c]-positions[a]);
+                    if (!(normal.LengthSquared() > 0) || !float.IsFinite(normal.LengthSquared()))
+                        throw new RecipeError("invalid_geometry", $"/parts/{partIndex}/surface/indices/{j}", "Collapsed surface triangle.");
+                    Triangle(a,b,c);
+                }
+                continue;
+            }
+            var size = Point(part.Size!);
             var vertices = new Vector3[8];
             for (int i = 0; i < 8; i++)
             {
@@ -135,7 +150,7 @@ sealed class Mesh
             foreach (var side in sides)
             {
                 int k = Vertices;
-                foreach (var i in side) Vertex(vertices[i], Linear(0xd8d2c4));
+                foreach (var i in side) Vertex(vertices[i], color);
                 Quad(k, k + 1, k + 2, k + 3);
             }
         }
@@ -147,13 +162,13 @@ sealed class Mesh
         Vector3 Normal(int i)
         {
             var d = p[i + 1] - p[i]; d.Y = 0;
-            if (d.Length() < .001f) throw new InvalidDataException("Repeated road point");
+            if (d.Length() < .001f) throw new RecipeError("invalid_geometry", $"/points/{i + 1}", "Consecutive road points need at least 1 mm of horizontal separation.");
             return Vector3.Normalize(Vector3.Cross(d, Vector3.UnitY));
         }
         for (int i = 0; i < p.Length; i++)
         {
             var a = Normal(Math.Max(0, i - 1)); var b = Normal(Math.Min(p.Length - 2, i));
-            if (Vector3.Dot(a, b) < -.95f) throw new InvalidDataException("Road doubles back");
+            if (Vector3.Dot(a, b) < -.95f) throw new RecipeError("invalid_geometry", $"/points/{i}", "Split a road that doubles back into separate segments.");
             var m = Vector3.Normalize(a + b);
             var side = m * (float)(r.Width!.Value * .5) / Vector3.Dot(m, a);
             int k = Vertices;
@@ -174,53 +189,43 @@ sealed class Mesh
         return m;
     }
 
-    public byte[] Glb(Recipe r)
+    Vector3[]? checkedNormals;
+    public Vector3[] Normals()
     {
+        if (checkedNormals is not null) return checkedNormals;
         var normals = new Vector3[Vertices];
         for (int i = 0; i < triangles.Count; i += 3)
         {
             int a = triangles[i], b = triangles[i + 1], c = triangles[i + 2];
             var face = Vector3.Cross(positions[b] - positions[a], positions[c] - positions[a]);
-            if (!(face.LengthSquared() > 0)) throw new InvalidDataException("Degenerate triangle");
+            if (!(face.LengthSquared() > 0) || !float.IsFinite(face.LengthSquared())) throw new InvalidDataException("Degenerate triangle");
             normals[a] += face; normals[b] += face; normals[c] += face;
         }
         for (int i = 0; i < Vertices; i++)
         {
-            if (!(normals[i].LengthSquared() > 0)) throw new InvalidDataException("Invalid normal");
+            if (!(normals[i].LengthSquared() > 0) || !float.IsFinite(normals[i].LengthSquared())) throw new InvalidDataException("Invalid normal");
             normals[i] = Vector3.Normalize(normals[i]);
         }
-        int stride = Vertices * 12, ib = triangles.Count * 4, nb = 3 * stride + ib;
-        object View(int offset, int bytes, int target = 34962) => new { buffer = 0, byteOffset = offset, byteLength = bytes, target };
-        object V(int id) => new { bufferView = id, componentType = 5126, count = Vertices, type = "VEC3" };
-        float[] Vec(Vector3 v) => [v.X, v.Y, v.Z];
-        var doc = new
+        return checkedNormals = normals;
+    }
+
+    // Stream OBJ instead of keeping a second large text copy of the planet in memory.
+    public async Task WriteObj(Stream output, Recipe r, CancellationToken ct)
+    {
+        Normals();
+        await using var writer = new StreamWriter(output, new System.Text.UTF8Encoding(false), 65536, leaveOpen: true);
+        await writer.WriteLineAsync("# Earth Assets | metres | right-handed | Y up");
+        await writer.WriteLineAsync($"o {r.Id}");
+        foreach (var p in positions)
         {
-            asset = new { version = "2.0", generator = "Earth Assets" },
-            scene = 0,
-            scenes = new[] { new { nodes = new[] { 0 } } },
-            nodes = new[]{new {name=r.Id,mesh=0,extras=new {
-             id=r.Id,version=r.Version,unit="m",kind=r.Kind,lat=r.Lat,lon=r.Lon,km=r.Km,
-             axes=r.Kind=="planet"?"ECEF X,Z,-Y":"east,up,south",source=r.Source,sourceUrl=r.SourceUrl,license=r.License}}},
-            meshes = new[] { new { primitives = new[] { new { attributes = new { POSITION = 0, NORMAL = 1, COLOR_0 = 2 }, indices = 3, material = 0 } } } },
-            materials = new[] { new { doubleSided = true, pbrMetallicRoughness = new { metallicFactor = 0, roughnessFactor = 1 } } },
-            buffers = new[] { new { byteLength = nb } },
-            bufferViews = new[] { View(0, stride), View(stride, stride), View(2 * stride, stride), View(3 * stride, ib, 34963) },
-            accessors = new object[]{
-             new {bufferView=0,componentType=5126,count=Vertices,type="VEC3",min=Vec(Min),max=Vec(Max)},
-             V(1),V(2),new {bufferView=3,componentType=5125,count=triangles.Count,type="SCALAR"}}
-        };
-        if (!BitConverter.IsLittleEndian) throw new PlatformNotSupportedException();
-        var json = JsonSerializer.SerializeToUtf8Bytes(doc);
-        int padded = (json.Length + 3) & ~3, total = 28 + padded + nb;
-        using var stream = new MemoryStream(total); using var file = new BinaryWriter(stream);
-        file.Write(0x46546C67); file.Write(2); file.Write(total);
-        file.Write(padded); file.Write(0x4E4F534A); file.Write(json);
-        for (int i = json.Length; i < padded; i++) file.Write((byte)0x20);
-        file.Write(nb); file.Write(0x004E4942);
-        file.Write(MemoryMarshal.AsBytes(CollectionsMarshal.AsSpan(positions)));
-        file.Write(MemoryMarshal.AsBytes(normals.AsSpan()));
-        file.Write(MemoryMarshal.AsBytes(CollectionsMarshal.AsSpan(colors)));
-        file.Write(MemoryMarshal.AsBytes(CollectionsMarshal.AsSpan(triangles)));
-        return stream.GetBuffer();
+            ct.ThrowIfCancellationRequested();
+            await writer.WriteLineAsync(FormattableString.Invariant($"v {p.X:R} {p.Y:R} {p.Z:R}"));
+        }
+        await writer.WriteLineAsync("s 1");
+        for (int i = 0; i < triangles.Count; i += 3)
+        {
+            ct.ThrowIfCancellationRequested();
+            await writer.WriteLineAsync(FormattableString.Invariant($"f {triangles[i] + 1} {triangles[i + 1] + 1} {triangles[i + 2] + 1}"));
+        }
     }
 }

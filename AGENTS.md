@@ -15,3 +15,17 @@
 4. Write a declarative JSON file under `models/` following `model.schema.json`. Use metres and [east, north, up] relative to the WGS84 anchor. For each road use the ordered centerline and width. Add the matching metadata and recipe path to `catalog.json`.
 5. Validate the file locally and run the test command. Keep meshes and build output out of Git. Keep provisional examples out of the catalog.
 6. When authorized to contribute, use a branch or fork and a pull request. Include provenance, bounds, permissions and checks in the PR. Do not approve or merge your own changes. The maintainer publishes a separate pre-rendered preview after review.
+
+## Shared ground and client-side video
+
+Use [the agent protocol](TRANSLATION.md#client-ai-workflow-for-video) to interpret video locally. Submit client-built geometry with anonymous capture tokens and presentation offsets to review. Never send raw media, extracted frames, audio, paths or camera positions. Group multiple frames from a clip as one evidence source. For any public target, including undeveloped ground, query the shared surface before proposing new control points. Inspect time, datum, overlap and uncertainty. Keep estimates separate from measurements.
+
+## Additional photographs
+
+Read the current model and [refinement contract](TRANSLATION.md#refine-a-photographed-feature). Assign opaque view tokens and identify visible regions in the upright frame. Keep inferred surfaces separate from observed ones. Prioritize readable details at the native resolution and verify depth with independent evidence. Retain previous observations and stable part keys. Use the local refinement endpoint or CLI and inspect the result before proposing a change. Never use photo counts or triangle counts as proof of dimensional accuracy.
+
+Use [capture metadata and previous appearances](TRANSLATION.md#capture-metadata-and-previous-appearances) when evidence has a capture time. Send only approved fields with anonymous view keys. Run `review` on the proposal, check part-level changes against its source, and inspect the prior state with `snapshot`. Preserve the original locally. Do not infer a physical change from a time gap. The local report has no merge authority.
+
+## Review of incoming pull requests
+
+- When the maintainer asks for a review, follow [REVIEW.md](REVIEW.md). Report the base and head SHAs, automated checks, evidence, risks and decision. A review request alone does not authorize merging. Recheck the result for new commits.

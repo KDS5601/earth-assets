@@ -5,7 +5,7 @@
   "modelSchema": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/model.schema.json",
   "items": [
     {
-      "version": 1,
+      "version": 2,
       "id": "earth-wgs84",
       "kind": "planet",
       "title": "지구 전체",
@@ -13,7 +13,7 @@
       "unit": "m",
       "recipe": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/models/earth-wgs84.json",
       "parameters": {
-        "segments": 1080
+        "segments": 2160
       },
       "path": "models/earth-wgs84.json"
     },
@@ -52,6 +52,18 @@
         "km": 50
       },
       "path": "models/halla-terrain.json"
+    },
+    {
+      "version": 3,
+      "id": "cn-cq-shibati-lantern-court",
+      "kind": "building",
+      "title": "충칭 스바티 등롱 광장 일대 · 외관 습작",
+      "title_en": "Chongqing Shibati lantern court exterior study",
+      "unit": "m",
+      "lat": 29.5552,
+      "lon": 106.5698,
+      "recipe": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/models/cn-cq-shibati-lantern-court.json",
+      "path": "models/cn-cq-shibati-lantern-court.json"
     }
   ]
 }

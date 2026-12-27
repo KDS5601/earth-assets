@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "earth-assets": {
+      "command": "dotnet",
+      "args": [
+        "out/Earth.dll",
+        "mcp"
+      ]
+    }
+  }
+}

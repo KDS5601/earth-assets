@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/model.schema.json",
-  "title": "Earth model recipe",
+  "title": "Earth model code v1.6",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -21,10 +21,13 @@
     },
     "title": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "pattern": "\\S",
+      "maxLength": 512
     },
     "title_en": {
-      "type": "string"
+      "type": "string",
+      "maxLength": 512
     },
     "kind": {
       "enum": [
@@ -32,60 +35,78 @@
         "terrain",
         "building",
         "road"
-      ]
+      ],
+      "type": "string"
     },
     "unit": {
-      "const": "m"
+      "const": "m",
+      "type": "string"
     },
     "version": {
       "type": "integer",
-      "minimum": 1
+      "minimum": 1,
+      "maximum": 2147483647,
+      "description": "Positive revision of this model, independent of the API major version."
     },
     "lat": {
       "type": "number",
       "minimum": -90,
-      "maximum": 90
+      "maximum": 90,
+      "description": "WGS84 latitude of the model anchor in degrees north."
     },
     "lon": {
       "type": "number",
       "minimum": -180,
-      "maximum": 180
+      "maximum": 180,
+      "description": "WGS84 longitude of the model anchor in degrees east."
     },
     "segments": {
       "enum": [
         360,
         1080,
         2160
-      ]
+      ],
+      "type": "integer",
+      "default": 2160
     },
     "km": {
       "type": "number",
       "exclusiveMinimum": 0,
-      "maximum": 1000
+      "maximum": 1000,
+      "description": "Side length in kilometres of the square patch centred on the anchor."
     },
     "scope": {
       "enum": [
         "exterior",
         "shared"
-      ]
+      ],
+      "type": "string",
+      "description": "Only building exteriors or permitted shared areas. Never encode home interiors."
     },
     "source": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "pattern": "\\S",
+      "maxLength": 4096
     },
     "sourceUrl": {
       "type": "string",
       "format": "uri",
-      "pattern": "^https://"
+      "pattern": "^https://[^\\s/@?#]+(?:[/?#][^\\s]*)?$",
+      "description": "Public evidence reference, never fetched by the translator.",
+      "maxLength": 2048
     },
     "license": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "pattern": "\\S",
+      "maxLength": 2048
     },
     "width": {
       "type": "number",
       "exclusiveMinimum": 0,
-      "maximum": 500
+      "maximum": 500,
+      "description": "Total width in metres."
     },
     "points": {
       "type": "array",
@@ -101,18 +122,17 @@
         "minItems": 3,
         "maxItems": 3
       },
-      "description": "Ordered centreline in local [east,north,up] metres."
+      "description": "Ordered road centreline [east, north, up] in metres. Consecutive points must be horizontally distinct. Split sharp reversals."
     },
     "parts": {
       "type": "array",
       "minItems": 1,
-      "maxItems": 2048,
+      "maxItems": 8192,
       "items": {
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "center",
-          "size"
+          "center"
         ],
         "properties": {
           "center": {
@@ -123,7 +143,8 @@
               "maximum": 1000000
             },
             "minItems": 3,
-            "maxItems": 3
+            "maxItems": 3,
+            "description": "Pivot [east, north, up] in metres. For a box this is its centre."
           },
           "size": {
             "type": "array",
@@ -133,43 +154,991 @@
               "maximum": 1000000
             },
             "minItems": 3,
-            "maxItems": 3
+            "maxItems": 3,
+            "description": "Full dimensions along the unrotated local east, north and up axes."
           },
           "yaw": {
             "type": "number",
-            "description": "Degrees counterclockwise around the up axis."
+            "description": "Degrees counterclockwise around the up axis.",
+            "default": 0
+          },
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+            "description": "Stable part key, unique within the model. Required for refinement."
+          },
+          "detail": {
+            "type": "integer",
+            "enum": [
+              0,
+              1,
+              2
+            ],
+            "default": 0,
+            "description": "0 inferred, 1 visible profile, 2 detailed visible features. No survey accuracy implied."
+          },
+          "evidence": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 128,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "view",
+                "rect"
+              ],
+              "properties": {
+                "view": {
+                  "type": "string",
+                  "pattern": "^v[1-9][0-9]{0,7}$",
+                  "description": "Opaque photo token. Keep stable and unique per part."
+                },
+                "rect": {
+                  "type": "array",
+                  "minItems": 4,
+                  "maxItems": 4,
+                  "items": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "description": "Upright normalized left, top, right, bottom with positive area and top-left origin."
+                },
+                "imageSize": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000000
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "description": "Optional original width and height in upright pixels. Use one size per view. Estimate feature sampling from rect × imageSize, without upsampling."
+                },
+                "outline": {
+                  "type": "array",
+                  "minItems": 3,
+                  "maxItems": 2048,
+                  "items": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  },
+                  "description": "Optional outline traced in the upright source view. Supply normalized [u,v] pairs within rect, with non-zero area. Do not substitute a computed model contour."
+                }
+              }
+            }
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[a-fA-F0-9]{6}$",
+            "description": "sRGB color for GLB vertices."
+          },
+          "surface": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "vertices",
+              "indices"
+            ],
+            "properties": {
+              "vertices": {
+                "type": "array",
+                "minItems": 9,
+                "maxItems": 12000000,
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000
+                },
+                "description": "Flat XYZ triples in metres relative to center, before yaw. Split at hard edges."
+              },
+              "indices": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 12000000,
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 3999999
+                },
+                "description": "Zero-based index triples with counterclockwise fronts. Use every vertex."
+              }
+            },
+            "description": "Explicit triangles are preserved without simplification. Model-wide limits include generated geometry."
+          },
+          "ellipsoids": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8192,
+            "description": "Analytic ellipsoids. Each row is [east, north, up, east radius, north radius, up radius] in local metres before yaw. Principal-circle chord deviation ≤ 0.1 mm in the generator, independent of observation quality.",
+            "items": {
+              "type": "array",
+              "minItems": 6,
+              "maxItems": 6,
+              "prefixItems": [
+                {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000
+                },
+                {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000
+                },
+                {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000
+                },
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 16
+                },
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 16
+                },
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 16
+                }
+              ]
+            }
+          },
+          "finish": {
+            "type": "string",
+            "enum": [
+              "brick",
+              "timber",
+              "stone"
+            ],
+            "description": "Opt-in procedural appearance for boxes or explicit surfaces. GLB embeds an 8192 × 8192 tile per finish, repeated every 4.096 metres, with generated planar UVs. No photos or URLs."
+          }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "size"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "surface"
+                  ]
+                },
+                {
+                  "required": [
+                    "ellipsoids"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "required": [
+              "key",
+              "surface"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "size"
+                  ]
+                },
+                {
+                  "required": [
+                    "ellipsoids"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "required": [
+              "key",
+              "ellipsoids"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "size"
+                  ]
+                },
+                {
+                  "required": [
+                    "surface"
+                  ]
+                },
+                {
+                  "required": [
+                    "finish"
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "detail"
+              ],
+              "properties": {
+                "detail": {
+                  "enum": [
+                    1,
+                    2
+                  ]
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "key",
+                "evidence"
+              ]
+            },
+            "else": {
+              "not": {
+                "required": [
+                  "evidence"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "description": "Source geometry. Up to four million total vertices and four million triangles per building, including generated shapes."
+    },
+    "tile": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "prefixItems": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 23
+        },
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 11
+        }
+      ],
+      "description": "Full-resolution ETOPO area [column,row], 15 degrees per tile from the northwest, WGS84 ECEF. Omit segments."
+    },
+    "captures": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8192,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "view",
+          "imageSize",
+          "timeSource"
+        ],
+        "properties": {
+          "view": {
+            "type": "string",
+            "pattern": "^v[1-9][0-9]{0,7}$",
+            "description": "Opaque photo token. Keep stable and unique per part."
+          },
+          "imageSize": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "Original width and height in upright pixels, consistent for this view."
+          },
+          "timeSource": {
+            "type": "string",
+            "enum": [
+              "exif",
+              "manual",
+              "estimated"
+            ]
+          },
+          "capturedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,7})?(?:Z|[+-][0-9]{2}:[0-9]{2})$"
+          },
+          "capturedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "sequence": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "focalLength35mm": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 10000
+          },
+          "azimuthDeg": {
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMaximum": 360
+          },
+          "horizontalErrorM": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "video": {
+            "type": "object",
+            "properties": {
+              "clip": {
+                "type": "string",
+                "pattern": "^c[1-9][0-9]{0,7}$"
+              },
+              "offsetMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 604800000
+              }
+            },
+            "required": [
+              "clip",
+              "offsetMs"
+            ],
+            "additionalProperties": false,
+            "description": "Anonymous clip ID and presentation offset. One clip counts as one independent source, even when several frames help reconstruct a feature."
+          }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "capturedAt"
+            ]
+          },
+          {
+            "required": [
+              "capturedOn"
+            ]
+          }
+        ],
+        "description": "One anonymous metadata record per view. Share a day only if the precise time is private. No filename, EXIF blob, GPS position or image."
+      }
+    },
+    "history": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8192,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "until",
+          "part"
+        ],
+        "properties": {
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,7})?(?:Z|[+-][0-9]{2}:[0-9]{2})$"
+          },
+          "part": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "center"
+            ],
+            "properties": {
+              "center": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000
+                },
+                "minItems": 3,
+                "maxItems": 3,
+                "description": "Pivot [east, north, up] in metres. For a box this is its centre."
+              },
+              "size": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1000000
+                },
+                "minItems": 3,
+                "maxItems": 3,
+                "description": "Full dimensions along the unrotated local east, north and up axes."
+              },
+              "yaw": {
+                "type": "number",
+                "description": "Degrees counterclockwise around the up axis.",
+                "default": 0
+              },
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+                "description": "Stable part key, unique within the model. Required for refinement."
+              },
+              "detail": {
+                "type": "integer",
+                "enum": [
+                  0,
+                  1,
+                  2
+                ],
+                "default": 0,
+                "description": "0 inferred, 1 visible profile, 2 detailed visible features. No survey accuracy implied."
+              },
+              "evidence": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 128,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "view",
+                    "rect"
+                  ],
+                  "properties": {
+                    "view": {
+                      "type": "string",
+                      "pattern": "^v[1-9][0-9]{0,7}$",
+                      "description": "Opaque photo token. Keep stable and unique per part."
+                    },
+                    "rect": {
+                      "type": "array",
+                      "minItems": 4,
+                      "maxItems": 4,
+                      "items": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "description": "Upright normalized left, top, right, bottom with positive area and top-left origin."
+                    },
+                    "imageSize": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000000
+                      },
+                      "minItems": 2,
+                      "maxItems": 2,
+                      "description": "Optional original width and height in upright pixels. Use one size per view. Estimate feature sampling from rect × imageSize, without upsampling."
+                    },
+                    "outline": {
+                      "type": "array",
+                      "minItems": 3,
+                      "maxItems": 2048,
+                      "items": {
+                        "type": "array",
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "items": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        }
+                      },
+                      "description": "Optional outline traced in the upright source view. Supply normalized [u,v] pairs within rect, with non-zero area. Do not substitute a computed model contour."
+                    }
+                  }
+                }
+              },
+              "color": {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$",
+                "description": "sRGB color for GLB vertices."
+              },
+              "surface": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "vertices",
+                  "indices"
+                ],
+                "properties": {
+                  "vertices": {
+                    "type": "array",
+                    "minItems": 9,
+                    "maxItems": 12000000,
+                    "items": {
+                      "type": "number",
+                      "minimum": -1000000,
+                      "maximum": 1000000
+                    },
+                    "description": "Flat XYZ triples in metres relative to center, before yaw. Split at hard edges."
+                  },
+                  "indices": {
+                    "type": "array",
+                    "minItems": 3,
+                    "maxItems": 12000000,
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 3999999
+                    },
+                    "description": "Zero-based index triples with counterclockwise fronts. Use every vertex."
+                  }
+                },
+                "description": "Explicit triangles are preserved without simplification. Model-wide limits include generated geometry."
+              },
+              "ellipsoids": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 8192,
+                "description": "Analytic ellipsoids. Each row is [east, north, up, east radius, north radius, up radius] in local metres before yaw. Principal-circle chord deviation ≤ 0.1 mm in the generator, independent of observation quality.",
+                "items": {
+                  "type": "array",
+                  "minItems": 6,
+                  "maxItems": 6,
+                  "prefixItems": [
+                    {
+                      "type": "number",
+                      "minimum": -1000000,
+                      "maximum": 1000000
+                    },
+                    {
+                      "type": "number",
+                      "minimum": -1000000,
+                      "maximum": 1000000
+                    },
+                    {
+                      "type": "number",
+                      "minimum": -1000000,
+                      "maximum": 1000000
+                    },
+                    {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 16
+                    },
+                    {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 16
+                    },
+                    {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 16
+                    }
+                  ]
+                }
+              },
+              "finish": {
+                "type": "string",
+                "enum": [
+                  "brick",
+                  "timber",
+                  "stone"
+                ],
+                "description": "Opt-in procedural appearance for boxes or explicit surfaces. GLB embeds an 8192 × 8192 tile per finish, repeated every 4.096 metres, with generated planar UVs. No photos or URLs."
+              }
+            },
+            "oneOf": [
+              {
+                "required": [
+                  "size"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "surface"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "ellipsoids"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "required": [
+                  "key",
+                  "surface"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "size"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "ellipsoids"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "required": [
+                  "key",
+                  "ellipsoids"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "size"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "surface"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "finish"
+                      ]
+                    }
+                  ]
+                }
+              }
+            ],
+            "allOf": [
+              {
+                "if": {
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "enum": [
+                        1,
+                        2
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "key",
+                    "evidence"
+                  ]
+                },
+                "else": {
+                  "not": {
+                    "required": [
+                      "evidence"
+                    ]
+                  }
+                }
+              }
+            ]
           }
         }
       }
+    },
+    "grid": {
+      "type": "string",
+      "const": "etopo-60s",
+      "description": "Native ETOPO base. Omit for existing regional models."
+    },
+    "corrections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "center": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": -500000,
+              "maximum": 500000
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "Local [east,north] metres from the public WGS84 terrain anchor."
+          },
+          "radiusM": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 500000,
+            "description": "Radius of support. Fit the full disc inside the patch."
+          },
+          "uncertaintyM": {
+            "type": "number",
+            "minimum": 0.001,
+            "maximum": 10000,
+            "description": "Estimated vertical uncertainty in metres."
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "photo",
+              "dem",
+              "survey"
+            ]
+          },
+          "deltaM": {
+            "type": "number",
+            "minimum": -21000,
+            "maximum": 21000,
+            "description": "Vertical change relative to uncorrected ground. Positive up."
+          },
+          "elevationM": {
+            "type": "number",
+            "minimum": -12000,
+            "maximum": 9000,
+            "description": "Target absolute EGM2008 height in metres. Never use camera altitude directly."
+          },
+          "slope": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": -10,
+              "maximum": 10
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "Optional target east and north rise in metres per metre. Omit to retain the base slope."
+          },
+          "evidence": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 128,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "view",
+                "rect"
+              ],
+              "properties": {
+                "view": {
+                  "type": "string",
+                  "pattern": "^v[1-9][0-9]{0,7}$",
+                  "description": "Opaque photo token. Keep stable and unique per part."
+                },
+                "rect": {
+                  "type": "array",
+                  "minItems": 4,
+                  "maxItems": 4,
+                  "items": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "description": "Upright normalized left, top, right, bottom with positive area and top-left origin."
+                },
+                "imageSize": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000000
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "description": "Optional original width and height in upright pixels. Use one size per view. Estimate feature sampling from rect × imageSize, without upsampling."
+                },
+                "outline": {
+                  "type": "array",
+                  "minItems": 3,
+                  "maxItems": 2048,
+                  "items": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  },
+                  "description": "Optional outline traced in the upright source view. Supply normalized [u,v] pairs within rect, with non-zero area. Do not substitute a computed model contour."
+                }
+              }
+            }
+          },
+          "sourceUrl": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://[^\\s/@?#]+(?:[/?#][^\\s]*)?$",
+            "description": "Public evidence reference, never fetched by the translator.",
+            "maxLength": 2048
+          },
+          "observedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,7})?(?:Z|[+-][0-9]{2}:[0-9]{2})$"
+          },
+          "replaces": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+            "description": "Retire a prior active control at this same location with later evidence."
+          }
+        },
+        "required": [
+          "key",
+          "center",
+          "radiusM",
+          "uncertaintyM",
+          "method"
+        ],
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": [
+              "deltaM"
+            ]
+          },
+          {
+            "required": [
+              "elevationM"
+            ]
+          }
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "method": {
+                  "const": "photo"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "evidence"
+              ],
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "sourceUrl"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "observedAt"
+                    ]
+                  }
+                ]
+              }
+            },
+            "else": {
+              "required": [
+                "sourceUrl",
+                "observedAt"
+              ],
+              "not": {
+                "required": [
+                  "evidence"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 512,
+      "description": "Append-only ground observations, including retired versions. Maximum 64 active controls per patch."
     }
   },
   "oneOf": [
     {
       "properties": {
         "kind": {
-          "const": "planet"
+          "const": "planet",
+          "type": "string"
         }
       },
-      "required": [
-        "segments"
-      ]
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "id",
+          "title",
+          "version",
+          "kind",
+          "unit",
+          "source",
+          "sourceUrl",
+          "license",
+          "title_en",
+          "segments",
+          "tile"
+        ]
+      },
+      "not": {
+        "required": [
+          "segments",
+          "tile"
+        ]
+      }
     },
     {
       "properties": {
         "kind": {
-          "const": "terrain"
+          "const": "terrain",
+          "type": "string"
         }
       },
       "required": [
         "lat",
         "lon",
         "km"
-      ]
+      ],
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "id",
+          "title",
+          "version",
+          "kind",
+          "unit",
+          "source",
+          "sourceUrl",
+          "license",
+          "title_en",
+          "lat",
+          "lon",
+          "km",
+          "captures",
+          "grid",
+          "corrections"
+        ]
+      }
     },
     {
       "properties": {
         "kind": {
-          "const": "building"
+          "const": "building",
+          "type": "string"
         }
       },
       "required": [
@@ -177,12 +1146,33 @@
         "lon",
         "parts",
         "scope"
-      ]
+      ],
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "id",
+          "title",
+          "version",
+          "kind",
+          "unit",
+          "source",
+          "sourceUrl",
+          "license",
+          "title_en",
+          "lat",
+          "lon",
+          "parts",
+          "scope",
+          "captures",
+          "history"
+        ]
+      }
     },
     {
       "properties": {
         "kind": {
-          "const": "road"
+          "const": "road",
+          "type": "string"
         }
       },
       "required": [
@@ -190,7 +1180,31 @@
         "lon",
         "width",
         "points"
-      ]
+      ],
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "id",
+          "title",
+          "version",
+          "kind",
+          "unit",
+          "source",
+          "sourceUrl",
+          "license",
+          "title_en",
+          "lat",
+          "lon",
+          "width",
+          "points"
+        ]
+      }
     }
-  ]
+  ],
+  "description": "One complete model. Local positions are [east, north, up] in metres from the WGS84 anchor. No executable code, photos or camera locations.",
+  "dependentRequired": {
+    "history": [
+      "captures"
+    ]
+  }
 }

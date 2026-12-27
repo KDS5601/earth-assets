@@ -1,0 +1,171 @@
+{
+  "modelId": "example-building",
+  "baseVersion": 1,
+  "model": {
+    "id": "example-building",
+    "title": "Synthetic exterior block",
+    "kind": "building",
+    "unit": "m",
+    "version": 1,
+    "scope": "exterior",
+    "lat": 0,
+    "lon": 0,
+    "parts": [
+      {
+        "center": [
+          0,
+          0,
+          4
+        ],
+        "size": [
+          10,
+          12,
+          8
+        ],
+        "yaw": 0,
+        "key": "hall"
+      }
+    ],
+    "license": "Test geometry only",
+    "source": "Synthetic, no real address",
+    "sourceUrl": "https://github.com/KDS5601/earth-assets/tree/main/examples"
+  },
+  "captures": [
+    {
+      "view": "v31",
+      "imageSize": [
+        1920,
+        1080
+      ],
+      "timeSource": "manual",
+      "capturedAt": "2025-04-10T10:00:00+09:00",
+      "video": {
+        "clip": "c1",
+        "offsetMs": 0
+      },
+      "focalLength35mm": 24
+    },
+    {
+      "view": "v32",
+      "imageSize": [
+        1920,
+        1080
+      ],
+      "timeSource": "manual",
+      "capturedAt": "2025-04-10T10:00:04.250+09:00",
+      "video": {
+        "clip": "c1",
+        "offsetMs": 4250
+      },
+      "focalLength35mm": 24
+    }
+  ],
+  "additions": [
+    {
+      "key": "gable",
+      "center": [
+        0,
+        -6,
+        8
+      ],
+      "detail": 2,
+      "color": "#675449",
+      "surface": {
+        "vertices": [
+          -5,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          2,
+          -5,
+          12,
+          0,
+          5,
+          12,
+          0,
+          0,
+          12,
+          2
+        ],
+        "indices": [
+          0,
+          1,
+          2,
+          3,
+          5,
+          4,
+          0,
+          2,
+          5,
+          0,
+          5,
+          3,
+          1,
+          4,
+          5,
+          1,
+          5,
+          2,
+          0,
+          3,
+          4,
+          0,
+          4,
+          1
+        ]
+      },
+      "evidence": [
+        {
+          "view": "v31",
+          "rect": [
+            0.12,
+            0.08,
+            0.95,
+            0.5
+          ],
+          "outline": [
+            [
+              0.12,
+              0.5
+            ],
+            [
+              0.54,
+              0.08
+            ],
+            [
+              0.95,
+              0.5
+            ]
+          ]
+        },
+        {
+          "view": "v32",
+          "rect": [
+            0.18,
+            0.05,
+            0.92,
+            0.48
+          ],
+          "outline": [
+            [
+              0.18,
+              0.48
+            ],
+            [
+              0.5,
+              0.05
+            ],
+            [
+              0.92,
+              0.48
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

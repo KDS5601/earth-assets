@@ -1,18 +1,27 @@
 using System.Text.Json;
-using System.Text.Json.Serialization;
 
-var json = new JsonSerializerOptions(JsonSerializerDefaults.Web)
+if (args is ["import-world", var tiff])
 {
-    UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
-};
+    WorldGrid.Import(tiff);
+    return;
+}
+
+if (args is ["mcp"])
+{
+    // Resolve the trusted checkout from the compiled out/Earth.dll location.
+    var root=Directory.GetParent(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar))!.FullName;
+    if(File.Exists(Path.Combine(root,"catalog.json"))) Directory.SetCurrentDirectory(root);
+}
+
 string catalog = File.ReadAllText("catalog.json");
-var directory = JsonDocument.Parse(catalog).RootElement.GetProperty("items");
+using var catalogDocument = JsonDocument.Parse(catalog, Translation.DocumentOptions);
+var directory = catalogDocument.RootElement.GetProperty("items");
 var files = new Dictionary<string, string>(StringComparer.Ordinal);
 var models = new Dictionary<string, Recipe>(StringComparer.Ordinal);
 Recipe Parse(string text)
 {
-    var result = JsonSerializer.Deserialize<Recipe>(text, json) ?? throw new InvalidDataException();
-    result.Check(); return result;
+    using var doc = JsonDocument.Parse(text, Translation.DocumentOptions);
+    return Recipe.Parse(doc.RootElement);
 }
 foreach (var entry in directory.EnumerateArray())
 {
@@ -27,6 +36,7 @@ foreach (var entry in directory.EnumerateArray())
     files.Add(id, text);
     models.Add(id, model);
 }
+Mesh.RegisteredGround = new GroundCatalog(models.Values);
 void Build(Recipe model)
 {
     var mesh = Mesh.Create(model);
@@ -40,6 +50,10 @@ void Build(Recipe model)
 
 switch (args.FirstOrDefault() ?? "list")
 {
+    case "world-tile" when args.Length == 3:
+        int col = int.Parse(args[1]), row = int.Parse(args[2]);
+        Build(models["earth-wgs84"] with { Id = $"earth-wgs84-{col}-{row}", Segments = 0, Tile = [col,row] });
+        break;
     case "list": Console.Write(catalog); break;
     case "get" when args.Length == 2: Console.Write(files[args[1]]); break;
     case "build":
@@ -52,14 +66,81 @@ switch (args.FirstOrDefault() ?? "list")
         var lat = double.Parse(args[1], culture);
         var lon = double.Parse(args[2], culture);
         var size = double.Parse(args[3], culture);
-        var patch = models["seoul-terrain"] with { Id = "custom-region", Title = "Local terrain", Title_en = "Local terrain", Lat = lat, Lon = lon, Km = size };
+        var patch = models["seoul-terrain"] with { Id = "custom-region", Title = "Local terrain", Title_en = "Local terrain",
+            Lat = lat, Lon = lon, Km = size, Grid=Ground.Native, Captures=null, Corrections=null };
         Build(patch); break;
+    case "frames" when args.Length == 2:
+    case "terrain" when args.Length == 2:
     case "validate" when args.Length == 2:
-        var draft = Parse(File.ReadAllText(args[1]));
-        var preview = Mesh.Create(draft);
-        Console.WriteLine($"{draft.Id}: {preview.Glb(draft).Length} bytes (not published)");
+    case "preview" when args.Length == 3:
+    case "translate" when args.Length == 3:
+    case "outlines" when args.Length is 3 or 4:
+    case "review" when args.Length is 2 or 3:
+    case "snapshot" when args.Length == 4:
+    case "refine" when args.Length is 3 or 4:
+        try
+        {
+            using var request = JsonDocument.Parse(File.ReadAllBytes(args[1]), Translation.DocumentOptions);
+            if(args[0] is "frames" or "terrain")
+            {
+                var result=args[0]=="frames"?Video.Normalize(request.RootElement):GroundReview.Sample(request.RootElement,models,null);
+                Console.WriteLine(JsonSerializer.Serialize(result,Outlines.Output));
+                break;
+            }
+            bool separate = args[0]=="refine" && args.Length==4 || args[0]=="review" && args.Length==3;
+            using var edits = separate ? JsonDocument.Parse(File.ReadAllBytes(args[2]), Translation.DocumentOptions) : null;
+            var proposal = args[0] is "refine" or "review"
+                ? Refinement.Propose(edits?.RootElement ?? request.RootElement, separate ? request.RootElement : null, models) : null;
+            var draft = proposal?.Candidate ?? Recipe.Parse(request.RootElement);
+            if (args[0]=="snapshot") draft=Timeline.AsOf(draft,args[2]);
+            if (args[0]=="outlines")
+            {
+                var lines=Outlines.Project(draft,args.Length==4?args[2]:null);
+                if(!args[^1].EndsWith(".json",StringComparison.OrdinalIgnoreCase))throw new ArgumentException("Use a .json output path.");
+                await using var file=new FileStream(args[^1],FileMode.CreateNew,FileAccess.Write);
+                await JsonSerializer.SerializeAsync(file,lines,Outlines.Output);
+                break;
+            }
+            var mesh = Translation.Prepare(draft);
+            if (args[0]=="review") { Console.WriteLine(JsonSerializer.Serialize(proposal!.Report(mesh),new JsonSerializerOptions(JsonSerializerDefaults.Web))); break; }
+            if (args[0] is "refine" or "snapshot")
+            {
+                if (!args[^1].EndsWith(".json", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("Use a .json output path.");
+                await using var output = new FileStream(args[^1], FileMode.CreateNew, FileAccess.Write);
+                await JsonSerializer.SerializeAsync(output, draft, Recipe.Options);
+            }
+            if (args[0] == "preview")
+            {
+                if (args[2] != "-" && !args[2].EndsWith(".png", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("Use a .png output path or - for stdout.");
+                var bytes = Preview.Render(mesh, draft);
+                if (args[2] == "-")
+                {
+                    await Console.OpenStandardOutput().WriteAsync(bytes);
+                    break;
+                }
+                await using var output = new FileStream(args[2], FileMode.CreateNew, FileAccess.Write);
+                await output.WriteAsync(bytes);
+            }
+            if (args[0] == "translate")
+            {
+                var format = Path.GetExtension(args[2]).ToLowerInvariant();
+                if (format is not (".glb" or ".obj")) throw new ArgumentException("Use a .glb or .obj output path.");
+                await using var output = new FileStream(args[2], FileMode.CreateNew, FileAccess.Write);
+                await Translation.Write(mesh, draft, format[1..], output, CancellationToken.None);
+            }
+            Console.WriteLine(JsonSerializer.Serialize(Translation.Report(mesh, draft)));
+        }
+        catch (Exception ex) when (ex is JsonException or RecipeError or IOException or ArgumentException)
+        {
+            Console.Error.WriteLine(ex is RecipeError error ? $"{error.Code} {error.Pointer}: {error.Message}" : ex.Message);
+            Environment.ExitCode = 1;
+        }
+        break;
+    case "check-pr" when args.Length == 2:
+        ContributionCheck.Run(args[1], catalog, files, models);
         break;
     case "test":
+        ContributionCheck.SelfTest();
         void Check(bool condition, string reason) { if (!condition) throw new Exception(reason); }
         foreach (var r in models.Values)
         {
@@ -82,19 +163,43 @@ switch (args.FirstOrDefault() ?? "list")
         var box = Parse(File.ReadAllText("examples/building.json"));
         var road = Parse(File.ReadAllText("examples/road.json"));
         Check(Mesh.Create(box).Faces == 12, "box"); Check(Mesh.Create(road).Faces == 4, "road");
-        try { (box with { Scope = "private" }).Check(); throw new Exception("private scope"); } catch (InvalidDataException) { }
-        try { (road with { Width = -2 }).Check(); throw new Exception("negative width"); } catch (InvalidDataException) { }
+        try { (box with { Scope = "private" }).Check(); throw new Exception("private scope"); } catch (RecipeError) { }
+        try { (road with { Width = -2 }).Check(); throw new Exception("negative width"); } catch (RecipeError) { }
         Console.WriteLine("OK contribution formats and validation"); break;
+    case "mcp" when args.Length==1:
     case "serve":
+    case "test-api":
+        var testing = args[0] == "test-api";
+        var mcp = args[0] == "mcp";
         var host = WebApplication.CreateBuilder(Array.Empty<string>());
-        host.WebHost.UseUrls("http://127.0.0.1:5192");
+        bool large = !testing && args[^1] == "--large";
+        // --large remains a compatible alias for the full-detail default.
+        long limit = Translation.BodyLimit;
+        int argumentCount = args.Length - (large ? 1 : 0);
+        if (argumentCount > 2) throw new ArgumentException("serve [PORT] [--large]");
+        int port = argumentCount == 2 ? int.Parse(args[1]) : 5192;
+        if (port < 1 || port > 65535) throw new ArgumentOutOfRangeException(nameof(port));
+        if (testing || mcp) host.Logging.ClearProviders();
+        host.WebHost.UseUrls($"http://127.0.0.1:{(testing || mcp ? 0 : port)}");
+        host.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = Translation.RefineLimit(limit));
         var app = host.Build();
         app.MapGet("/catalog.json", () => Results.Text(catalog, "application/json"));
         app.MapGet("/models/{id}.json", (string id) => files.TryGetValue(id, out var body) ? Results.Text(body, "application/json") : Results.NotFound());
         app.MapGet("/model.schema.json", () => Results.Text(File.ReadAllText("model.schema.json"), "application/json"));
         app.MapGet("/openapi.json", () => Results.Text(File.ReadAllText("openapi.json"), "application/json"));
-        app.Run(); break;
+        Translation.Map(app, limit, models);
+        if (testing || mcp)
+        {
+            await app.StartAsync();
+            try {
+                if(mcp)await AgentMcp.Run(app.Urls.Single());
+                else await ContractTests.Run(app.Urls.Single());
+            }
+            finally { await app.StopAsync(); await app.DisposeAsync(); }
+        }
+        else app.Run();
+        break;
     default:
-        Console.Error.WriteLine("Earth list | get ID | build [ID] | region LAT LON KM | validate FILE | test | serve");
+        Console.Error.WriteLine("Earth list | get ID | build [ID] | region LAT LON KM | world-tile COL ROW | import-world FILE | terrain REQUEST | frames REQUEST | validate FILE | preview FILE OUTPUT.png|- | translate FILE OUTPUT.glb|OUTPUT.obj | outlines FILE [PART] OUTPUT.json | review [MODEL] REQUEST | snapshot MODEL AT OUTPUT.json | refine [MODEL] REQUEST OUTPUT.json | check-pr BASE_SHA | test | test-api | mcp | serve [PORT] [--large]");
         Environment.ExitCode = 2; break;
 }

@@ -10,9 +10,26 @@ Open the [catalog](https://raw.githubusercontent.com/KDS5601/earth-assets/main/c
 
 | Model | Source | Extent |
 |---|---|---|
-| Earth | [earth-wgs84](models/earth-wgs84.json) | 582,122 vertices, WGS84, glTF X/Y/Z = ECEF X/Z/−Y |
+| Earth | [earth-wgs84](models/earth-wgs84.json) | 2,330,642 overview vertices, [288 native patches](examples/world-tile.json) covering 233,280,000 samples, WGS84, glTF X/Y/Z = ECEF X/Z/−Y |
 | Seoul | [seoul-terrain](models/seoul-terrain.json) | 100 × 100 km |
 | Hallasan | [halla-terrain](models/halla-terrain.json) | 50 × 50 km |
+| Chongqing Shibati | [Lantern court](models/cn-cq-shibati-lantern-court.json) | Approximate 45 × 45 m exterior, [authoring source](authoring/shibati/README.md) |
+
+The [static Shibati preview](https://kds5601.github.io/earth/#shibati) is published separately. The editable model contains local geometry, anonymous references and procedural finishes. No photographs are distributed.
+
+## Shared Earth surface
+
+Contributors can refine terrain at a public coordinate even without a building. Neighbouring regional meshes share accepted corrections by geographic footprint. [Video-based proposals](examples/video-building.json) and [terrain adjustments](examples/terrain-correction.json) are authored by the client AI in a single JSON request. [API 1.6](TRANSLATION.md) accepts metadata and model code. Original media stays on the contributor’s device.
+
+## Review and history
+
+See the [observation example](examples/observations.json) and [time and review contract](TRANSLATION.md#capture-metadata-and-previous-appearances). The review operation compares submitted metadata and geometry. The original photos remain local.
+
+## Translate AI-authored code
+
+An AI can interpret an authorized photo and write a recipe that a separate tool translates into GLB or OBJ. See the [v1 contract and examples](TRANSLATION.md) and [local OpenAPI document](translate.openapi.json). Send JSON only. The public GET endpoints do not accept translation requests.
+
+[Refine a photographed feature](TRANSLATION.md#refine-a-photographed-feature) with stable part keys, detailed surfaces and evidence regions. See the [incremental update example](examples/refine.json).
 
 ## Build locally
 
@@ -23,14 +40,17 @@ dotnet build src/Earth.csproj -c Release -o out
 dotnet out/Earth.dll test
 dotnet out/Earth.dll get halla-terrain
 dotnet out/Earth.dll build halla-terrain
+dotnet out/Earth.dll world-tile 19 4
 dotnet out/Earth.dll region 37.49227 127.00524 50
 ```
 
-The last example builds a square 50 km across. Results go to `out/glb/v1/`. A custom region replaces the previous `custom-region.glb`. Run `build` without an ID to build everything. Run `serve` to serve the same JSON at `http://127.0.0.1:5192`. The server cannot write to Git. Use a branch and pull request to contribute.
+The last example builds a square 50 km across. Results go to `out/glb/v<model-version>/`. A custom region replaces the previous `custom-region.glb`. Run `build` without an ID to build everything. Run `serve` for the read and translation APIs at `http://127.0.0.1:5192`. The server cannot write to Git. Use a branch and pull request to contribute.
 
 ## Contributing from photos and observations
 
 Read [AGENTS.md](AGENTS.md) and the [schema](model.schema.json). Convert authorized evidence into dimensions and local coordinates. The [building](examples/building.json) and [road](examples/road.json) examples are synthetic fixtures only. They illustrate how to describe box volumes and a ribbon along a centerline. To test one, run `dotnet out/Earth.dll validate examples/road.json`. Automated photogrammetry is outside this version. Do not publish raw photos or home interiors.
+
+See [the review procedure](REVIEW.md) for the required checks and on-request maintainer AI review.
 
 ## Scale, accuracy and reuse
 

@@ -1,0 +1,43 @@
+{
+  "clip": "c1",
+  "imageSize": [
+    1920,
+    1080
+  ],
+  "timeSource": "manual",
+  "startedAt": "2025-04-10T10:00:00+09:00",
+  "durationMs": 18000,
+  "focalLength35mm": 24,
+  "frames": [
+    {
+      "view": "v31",
+      "offsetMs": 0,
+      "features": [
+        {
+          "key": "landing",
+          "rect": [
+            0.15,
+            0.62,
+            0.72,
+            0.89
+          ]
+        }
+      ]
+    },
+    {
+      "view": "v32",
+      "offsetMs": 4250,
+      "features": [
+        {
+          "key": "landing",
+          "rect": [
+            0.22,
+            0.41,
+            0.79,
+            0.76
+          ]
+        }
+      ]
+    }
+  ]
+}

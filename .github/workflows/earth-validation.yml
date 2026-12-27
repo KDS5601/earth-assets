@@ -1,0 +1,44 @@
+name: Earth contribution validation
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+  merge_group:
+    types: [checks_requested]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Earth asset checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+      DOTNET_GENERATE_ASPNET_CERTIFICATE: 'false'
+      BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+    steps:
+      - name: Check out the proposed merge and both parents
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Check the patch against the target
+        run: |
+          git cat-file -e "$BASE_SHA^{commit}"
+          git diff --check "$BASE_SHA" HEAD
+      - name: Install the .NET SDK
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '11.0.x'
+      - name: Compile the generator and translator
+        run: dotnet build src/Earth.csproj -c Release -o out --nologo --warnaserror
+      - name: Review model IDs, versions, catalog and nearby anchors
+        run: dotnet out/Earth.dll check-pr "$BASE_SHA"
+      - name: Build and verify registered geometry
+        run: dotnet out/Earth.dll test
+      - name: Exercise the HTTP contract and compare GLB with OBJ
+        run: dotnet out/Earth.dll test-api

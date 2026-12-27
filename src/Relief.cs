@@ -27,7 +27,7 @@ static class Relief
     }
 
     // Direct geodesic on the reference ellipsoid. Offsets are bounded to 707.2 km.
-    static void offset(double lat, double lon, double east, double north, out double y, out double x)
+    internal static void offset(double lat, double lon, double east, double north, out double y, out double x)
     {
         if (east == 0 && north == 0) { y = lat; x = lon; return; }
         const double b = a * (1 - f);
@@ -55,6 +55,42 @@ static class Relief
         x = Math.IEEERemainder(lon + delta / rad, 360.0);
     }
 
+    // Inverse of the direct geodesic for neighbouring patches. Reject distant
+    // anchors before iterating and wrap longitude across the date line.
+    internal static (double East,double North)? Local(double lat,double lon,double y,double x)
+    {
+        const double b=a*(1-f);
+        double u1=Math.Atan((1-f)*Math.Tan(lat*rad)),u2=Math.Atan((1-f)*Math.Tan(y*rad));
+        var (s1,c1)=Math.SinCos(u1);
+        var (s2,c2)=Math.SinCos(u2);
+        double d=Math.IEEERemainder(x-lon,360)*rad;
+        if(s1*s2+c1*c2*Math.Cos(d)<.96) return null;
+        double lambda=d;
+        for(int i=0;i<16;i++)
+        {
+            var (sl,cl)=Math.SinCos(lambda);
+            double east=c2*sl, north=c1*s2-s1*c2*cl;
+            double sn=Math.Sqrt(east*east+north*north);
+            if(sn<1e-14)return (0,0);
+            double cs=s1*s2+c1*c2*cl, sigma=Math.Atan2(sn,cs);
+            double sa=c1*c2*sl/sn, ca=Math.Max(0,1-sa*sa);
+            double mid=ca>1e-14 ? cs-2*s1*s2/ca : 0;
+            double C=f/16*ca*(4+f*(4-3*ca));
+            double next=d+(1-C)*f*sa*(sigma+C*sn*(mid+C*cs*(2*mid*mid-1)));
+            if(Math.Abs(next-lambda)<1e-13)
+            {
+                double q=ca*e2/(1-e2);
+                double A=1+q/16384*(4096+q*(-768+q*(320-175*q)));
+                double B=q/1024*(256+q*(-128+q*(74-47*q)));
+                double correction=B*sn*(mid+B/4*(cs*(-1+2*mid*mid)-B/6*mid*(-3+4*sn*sn)*(-3+4*mid*mid)));
+                double scale=b*A*(sigma-correction)/sn;
+                return (east*scale,north*scale);
+            }
+            lambda=next;
+        }
+        throw new InvalidDataException("Cannot resolve nearby terrain coordinates.");
+    }
+
     // One packed XYZ + elevation in each output row. glTF X,Y,Z = ECEF X,Z,-Y.
     public static int EarthVertices(short[] world, short[] inset, int segments, double[] data, int count)
     {
@@ -79,17 +115,17 @@ static class Relief
     }
 
     public static int RegionVertices(short[] world, short[] inset, int n, double lat, double lon,
-                            double km, double[] data, int count)
+                            double km, double[] data, int count, WorldGrid? native = null)
     {
         int cursor = 0;
-        if (n < 2 || n > 320 || count != (n + 1) * (n + 1) ||
+        if (n < 2 || n > 640 || count != (n + 1) * (n + 1) ||
             !double.IsFinite(lat) || !double.IsFinite(lon) || Math.Abs(lat) > 90 || Math.Abs(lon) > 180 ||
             !(km > 0 && km <= 1000)) return -1;
         for (int j = 0; j <= n; j++) for (int i = 0; i <= n; i++)
         {
             double east = 1000 * km * ((double)i / n - .5), north = 1000 * km * (.5 - (double)j / n);
             double y, x; offset(lat, lon, east, north, out y, out x);
-            double h = terrain(world, inset, y, x);
+            double h = native == null ? terrain(world, inset, y, x) : native.Sample(y, x);
             data[cursor++] = east; data[cursor++] = h; data[cursor++] = -north; data[cursor++] = h;
         }
         return count;
