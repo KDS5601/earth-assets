@@ -1,4 +1,4 @@
-# Earth model translation v1.6
+# Earth model translation v1.6.1
 
 [한국어](TRANSLATION.ko.md) · [OpenAPI 3.1](translate.openapi.json) · [Input schema](model.schema.json) · [Building](examples/building.json) · [Road](examples/road.json)
 
@@ -126,15 +126,38 @@ Source geometry remains at full detail through `/v1/translate`. See [the compact
 
 For a box or explicit surface, `finish` can be `brick`, `timber` or `stone`. The GLB includes one shared 8192 × 8192 grayscale PNG per selected finish. Generated planar UVs repeat every 4.096 m. Split vertices on hard edges. The pattern modulates the part color. These synthetic materials are estimates. OBJ exports geometry only. Preserve the JSON as the editable source.
 
-`POST /v1/preview` accepts the same JSON and returns a 1280 × 896 RGB PNG rendered offline with vertex colors. No original images, embedded model or material maps are copied into the preview. The CLI accepts a PNG path or `-` to write only the PNG to stdout. Publish only reviewed static images to the explorer.
+`POST /v1/preview` accepts a model or a registered model reference and returns a **4000 × 2800 RGB PNG** by default. It renders vertex colors with four samples per output pixel. The PNG contains no original images, embedded model or material maps. The CLI accepts a PNG path or `-` to write only the PNG to stdout. Publish only reviewed static images to the explorer.
+
+| Output | HTTP query or MCP argument | CLI flag after output path |
+|---|---|---|
+| Default 4000 × 2800 | `resolution=full` | Omit |
+| Original 1280 × 896 | `resolution=compact` | `--compact` |
+| Straight-on along local north | `view=front` | `--front` |
+| Original elevated angle | `view=oblique` | `--oblique` |
+
+The default `view=auto` uses the front view for full-size shared spaces (`scope=shared`) to keep ceilings from obscuring the interior. All other models and compact output use the oblique view. Set the same explicit `view` to compare both sizes at one angle. In MCP, supply `resolution` and `view` alongside `body`. Inspect `preview` in `GET /v1/capabilities` for supported values. Additional pixels do not supply measurements or hidden geometry.
 
 ```sh
 dotnet out/Earth.dll preview examples/detail.json review.png
+dotnet out/Earth.dll preview models/kr-seoul-park-dolgorae.json cabin.png --front
+dotnet out/Earth.dll outlines models/kr-seoul-park-dolgorae.json cabin.json --front
 dotnet out/Earth.dll translate examples/detail.json source.glb
 curl --fail -H "Content-Type: application/json" --data-binary "@examples/detail.json" http://127.0.0.1:5192/v1/preview -o card.png
 ```
 
 All POST endpoints require uncompressed UTF-8 JSON. Image types and multipart uploads receive 415, malformed JSON receives 400, unknown fields and recognized inline image encodings receive 422. Metadata fields have length limits. The service never resolves URLs or stores request bodies. Keep checking source rights, text, identifiers and privacy before publication.
+
+## Download for Blender
+
+Read the [catalog](catalog.json) and source recipe from GitHub Raw. Use a local translator built at the same revision. Send `{"text":"Seoul Battleship Park"}` to `POST /v1/search` and take the desired `modelId` and `baseVersion`. With `dotnet out/Earth.dll serve` running, request the selected model.
+
+```sh
+curl --fail -H "Content-Type: application/json" --data-binary '{"modelId":"kr-seoul-park-dolgorae","baseVersion":2}' "http://127.0.0.1:5192/v1/translate?format=glb" -o cabin-v2.glb
+```
+
+On HTTP 409, refresh the catalog and check the changes. Import the GLB as glTF 2.0 in Blender. Use `format=obj` for a geometry-only consumer. The GLB stores keys and triangle counts in `nodes[0].extras.coverage` in export order. Match by key because material grouping can change the order. Retain model ID, version, part keys and evidence when editing.
+
+When more photos arrive, compare them against the existing parts first. The reviewing AI checks overlapping landmarks, scale references and dates. Keep gaps where placement is unresolved. A shared park coordinate alone cannot establish relative placement. A Git merge does not register separate scenes in 3D.
 
 ## Refine a photographed feature
 
@@ -159,7 +182,7 @@ The default model limit is 128 MiB. Older launchers can keep the optional `--lar
 
 ## Client interpretation
 
-`GET /v1/models/{id}/outlines` reads a local catalog model. `POST /v1/outlines` accepts a full building recipe. Add `at` for a historical view or `part` to isolate one key before framing. The 1280 × 896 orthographic projection matches the corresponding preview. Each array in `paths` is a closed ring of alternating x and y pixel coordinates with a top-left origin and even-odd fill. Fully occluded parts have no paths. Fine features can fall below the pixel grid.
+`GET /v1/models/{id}/outlines` reads a local catalog model. `POST /v1/outlines` accepts a full building recipe. Add `at` for a historical view or `part` to isolate one key before framing. Match `resolution` and `view` to the preview and use the returned `width`, `height` and resolved `view`. Each array in `paths` is a closed ring of alternating x and y pixel coordinates with a top-left origin and even-odd fill. Fully occluded parts have no paths. Fine features can fall below the pixel grid.
 
 Keep computed `projectionSource: model` contours separate from submitted `observations[].outline` tracings. A tracing uses normalized [u, v] points inside the original upright photo region. It may support a part at detail 1. A generated path can guide a client comparison but must never count as an additional view. Use `basis` and the linked captures to identify gaps.
 

@@ -105,7 +105,8 @@ static class Translation
         var part=ctx.Request.Query["part"];
         if(part.Count>1 || (part.Count==1 && !Refinement.IsKey(part[0])))
             throw new RecipeError("invalid_recipe","/part","Supply one stable part key.");
-        var projected=Outlines.Project(source, part.Count==1?part[0]:null);
+        var projected=Outlines.Project(source, part.Count==1?part[0]:null,
+            PreviewOptions.FromQuery(ctx.Request.Query),ctx.RequestAborted);
         await ctx.Response.WriteAsJsonAsync(projected,Outlines.Output,ctx.RequestAborted);
     }
 
@@ -204,6 +205,7 @@ static class Translation
                 await SendOutlines(ctx,recipe);
                 return;
             }
+            var preview = operation == "preview" ? PreviewOptions.FromQuery(request.Query) : default;
             var mesh = Prepare(recipe);
             if (proposal || operation=="snapshot")
             {
@@ -224,8 +226,9 @@ static class Translation
             }
             if (operation == "preview")
             {
+                var png = Preview.Render(mesh,recipe,preview,ct);
                 ctx.Response.ContentType = "image/png";
-                await ctx.Response.Body.WriteAsync(Preview.Render(mesh, recipe), ct);
+                await ctx.Response.Body.WriteAsync(png, ct);
                 return;
             }
             if (format is null)

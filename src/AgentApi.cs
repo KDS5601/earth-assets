@@ -9,7 +9,10 @@ record GeometryQuery(string ModelId,int BaseVersion,string Part,int Offset=0,int
 static class AgentApi
 {
     public static object Capabilities() => new {
-        version="1.6.0", openapi="/translate.openapi.json", schema="/model.schema.json",
+        version="1.6.1", openapi="/translate.openapi.json", schema="/model.schema.json",
+        preview=new {defaultResolution="full", defaultView="auto", views=new[]{"auto","oblique","front"},
+            autoView=new {shared="front",other="oblique",compact="oblique"},
+            full=new PreviewOptions().Dimensions, compact=new PreviewOptions(Compact:true).Dimensions},
         transports=new[]{"http-loopback","mcp-stdio"}, input="application/json",
         limits=new {modelBytes=Translation.BodyLimit,proposalBytes=Translation.RefineLimit(Translation.BodyLimit),
             listPage=100,geometryPage=1024,depth=32,frameBatch=1024,terrainSamples=256,activeControls=Ground.MaxActive},

@@ -1,4 +1,4 @@
-# Earth 모델 코드 변환 규격 v1.6
+# Earth 모델 코드 변환 규격 v1.6.1
 
 [English](TRANSLATION.md) · [변환 API 명세](translate.openapi.json) · [입력 규격](model.schema.json) · [건물 예제](examples/building.json) · [도로 예제](examples/road.json)
 
@@ -94,15 +94,38 @@ dotnet out/Earth.dll translate out/prior.json out/prior.glb
 
 상자와 명시적 메시에는 선택적으로 `finish`를 지정할 수 있습니다. `brick`, `timber`, `stone` 중 선택한 종류마다 GLB에 8,192 × 8,192 회색조 PNG를 한 장씩 포함합니다. 한 종류는 여러 부품이 공유합니다. 면의 법선을 기준으로 평면 UV를 생성하고 4.096m마다 무늬를 반복합니다. 각진 모서리에서는 정점을 분리합니다. 이 무늬는 부품 색상에 곱하는 절차적 추정 표현입니다. OBJ에는 기하 형상만 담깁니다. 편집용 원본 JSON을 보관합니다.
 
-`POST /v1/preview`는 같은 JSON을 받아 정점 색상으로 1,280 × 896 RGB PNG 한 장을 만듭니다. CLI의 출력 인자에 `-`를 주면 PNG만 표준 출력으로 보냅니다. 웹에는 검토한 정적 이미지만 배포합니다.
+`POST /v1/preview`는 모델 JSON 또는 등록된 모델 참조를 받아 정점 색상으로 **4,000 × 2,800 RGB PNG** 한 장을 만듭니다. 출력 픽셀마다 네 지점을 계산합니다. CLI에서 출력 경로에 `-`를 주면 PNG만 표준 출력으로 보냅니다. 웹에는 검토한 정적 이미지만 배포합니다.
+
+| 선택 | HTTP 쿼리와 MCP 인자 | CLI 출력 경로 뒤 옵션 |
+|---|---|---|
+| 기본 4,000 × 2,800 | `resolution=full` | 생략 |
+| 기존 1,280 × 896 | `resolution=compact` | `--compact` |
+| 정면 | `view=front` | `--front` |
+| 위에서 내려다보는 사선 | `view=oblique` | `--oblique` |
+
+기본 `view=auto`는 고해상도 공용 공간(`scope=shared`)을 정면으로 보여 줍니다. 외관, 지형 등 다른 모델과 작은 출력에는 기존 사선 구도를 씁니다. 두 크기를 같은 구도로 비교할 때는 같은 `view`를 지정합니다. MCP에서는 `body` 밖에 `resolution`과 `view`를 넣습니다. `GET /v1/capabilities`의 `preview`에서 지원 값을 확인할 수 있습니다. 미리보기에는 원본 사진이나 재질 지도가 들어가지 않습니다. 해상도가 높아져도 실측 정확도나 사진에서 보이지 않은 영역은 바뀌지 않습니다.
 
 ```sh
 dotnet out/Earth.dll preview examples/detail.json review.png
+dotnet out/Earth.dll preview models/kr-seoul-park-dolgorae.json cabin.png --front
+dotnet out/Earth.dll outlines models/kr-seoul-park-dolgorae.json cabin.json --front
 dotnet out/Earth.dll translate examples/detail.json source.glb
 curl --fail -H "Content-Type: application/json" --data-binary "@examples/detail.json" http://127.0.0.1:5192/v1/preview -o card.png
 ```
 
 모든 POST 경로는 압축하지 않은 UTF-8 JSON을 요구합니다. 사진 형식과 첨부 폼은 415, 잘못된 JSON은 400, 미등록 필드와 감지한 인라인 이미지 데이터는 422로 거부합니다. 설명 문자열은 길이를 제한합니다. 서버는 URL을 열거나 요청 본문을 저장하지 않습니다. 공개 전 기여자의 권리와 개인정보는 별도로 점검합니다.
+
+## Blender로 가져오기
+
+GitHub Raw에서 [목록](catalog.json)과 모델 JSON을 읽을 수 있습니다. 변환은 같은 리비전으로 빌드한 로컬 서비스에서 실행합니다. `POST /v1/search`에 `{"text":"서울함공원"}`을 보내고 선택한 항목의 `modelId`와 `baseVersion`을 사용합니다. 다음 명령은 `dotnet out/Earth.dll serve`가 실행 중인 환경에서 사용합니다.
+
+```sh
+curl --fail -H "Content-Type: application/json" --data-binary '{"modelId":"kr-seoul-park-dolgorae","baseVersion":2}' "http://127.0.0.1:5192/v1/translate?format=glb" -o cabin-v2.glb
+```
+
+버전이 바뀌어 409가 오면 목록과 변경된 근거를 다시 확인합니다. Blender는 GLB를 glTF 2.0으로 가져옵니다. 다른 도구는 `format=obj`로 형상을 받을 수 있습니다. GLB의 `nodes[0].extras.coverage`는 내보낸 순서대로 부품 키와 삼각형 수를 제공합니다. 재질에 따라 순서가 달라질 수 있어 원본 JSON의 배열 순서 대신 키로 연결합니다. 편집 후에도 모델 ID, 버전, 부품 키와 관찰 근거를 함께 유지합니다.
+
+같은 장소의 추가 사진은 먼저 기존 부품과 대조합니다. AI는 겹쳐 보이는 특징과 기준 길이, 시기를 확인하고, 서로 맞지 않는 위치와 연결되지 않은 공간은 보류합니다. 관찰이 없는 영역은 비워 둡니다. 같은 공원 좌표를 쓴다는 이유만으로 장면을 겹치지 않습니다. Git 병합 자체는 공간을 정렬하지 않습니다.
 
 ## 사진을 추가하며 같은 부품 고치기
 
@@ -167,7 +190,7 @@ dotnet out/Earth.dll translate examples/road.json road.glb
 
 ## 클라이언트 AI가 윤곽을 읽는 방법
 
-등록된 모델은 `GET /v1/models/{id}/outlines`, 작성 중인 건물은 JSON을 담은 `POST /v1/outlines`로 조회합니다. `at`으로 시기를 선택하거나 `part`로 부품 하나를 따로 화면에 맞춥니다. 기본 투영 이미지와 같은 1,280 × 896 화면을 기준으로 왼쪽 위에서부터 픽셀을 셉니다. `paths`의 각 배열은 x와 y를 번갈아 담은 닫힌 선입니다. 구멍은 짝홀 규칙으로 판단합니다. 완전히 가려진 부품의 경로는 비어 있습니다. 픽셀보다 작은 부분은 생략될 수 있습니다.
+등록된 모델은 `GET /v1/models/{id}/outlines`, 작성 중인 건물은 JSON을 담은 `POST /v1/outlines`로 조회합니다. `at`으로 시기를 선택하거나 `part`로 부품 하나를 따로 화면에 맞춥니다. 미리보기와 같은 `resolution`과 `view`를 쓰고 응답의 `width`, `height`, 실제 `view`를 확인합니다. 왼쪽 위를 원점으로 하는 픽셀 단위입니다. `paths`의 각 배열은 x와 y를 번갈아 담은 닫힌 선입니다. 구멍은 짝홀 규칙으로 판단합니다. 완전히 가려진 부품의 경로는 비어 있습니다. 픽셀보다 작은 부분은 생략될 수 있습니다.
 
 모델로 계산한 `paths`에는 `projectionSource: model`을 표시합니다. 실제 사진에서 따낸 윤곽은 `observations[].outline`에 원본의 정규화된 [u, v] 좌표로 기록하며 영역 안에 있어야 합니다. 윤곽만 확인한 부품은 `detail=1`입니다. 생성된 경로는 대조용으로만 사용합니다. 추가 촬영 근거로 다시 계산하지 않습니다.
 

@@ -72,14 +72,32 @@ switch (args.FirstOrDefault() ?? "list")
     case "frames" when args.Length == 2:
     case "terrain" when args.Length == 2:
     case "validate" when args.Length == 2:
-    case "preview" when args.Length == 3:
+    case "preview" when args.Length >= 3:
     case "translate" when args.Length == 3:
-    case "outlines" when args.Length is 3 or 4:
+    case "outlines" when args.Length >= 3:
     case "review" when args.Length is 2 or 3:
     case "snapshot" when args.Length == 4:
     case "refine" when args.Length is 3 or 4:
         try
         {
+            PreviewOptions preview=default;
+            if(args[0] is "preview" or "outlines")
+            {
+                int end=args.Length;
+                while(end>2 && args[end-1].StartsWith("--",StringComparison.Ordinal))
+                {
+                    preview=args[--end] switch
+                    {
+                        "--front" when preview.Front==null => preview with {Front=true},
+                        "--oblique" when preview.Front==null => preview with {Front=false},
+                        "--compact" when !preview.Compact => preview with {Compact=true},
+                        _ => throw new ArgumentException("Use --compact and one of --oblique or --front after the output path.")
+                    };
+                }
+                if(end!=3 && !(args[0]=="outlines" && end==4))
+                    throw new ArgumentException("Expected an input, optional part key for outlines, and output path.");
+                args=args[..end];
+            }
             using var request = JsonDocument.Parse(File.ReadAllBytes(args[1]), Translation.DocumentOptions);
             if(args[0] is "frames" or "terrain")
             {
@@ -95,7 +113,7 @@ switch (args.FirstOrDefault() ?? "list")
             if (args[0]=="snapshot") draft=Timeline.AsOf(draft,args[2]);
             if (args[0]=="outlines")
             {
-                var lines=Outlines.Project(draft,args.Length==4?args[2]:null);
+                var lines=Outlines.Project(draft,args.Length==4?args[2]:null,preview);
                 if(!args[^1].EndsWith(".json",StringComparison.OrdinalIgnoreCase))throw new ArgumentException("Use a .json output path.");
                 await using var file=new FileStream(args[^1],FileMode.CreateNew,FileAccess.Write);
                 await JsonSerializer.SerializeAsync(file,lines,Outlines.Output);
@@ -112,7 +130,7 @@ switch (args.FirstOrDefault() ?? "list")
             if (args[0] == "preview")
             {
                 if (args[2] != "-" && !args[2].EndsWith(".png", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("Use a .png output path or - for stdout.");
-                var bytes = Preview.Render(mesh, draft);
+                var bytes = Preview.Render(mesh, draft, preview);
                 if (args[2] == "-")
                 {
                     await Console.OpenStandardOutput().WriteAsync(bytes);
@@ -200,6 +218,6 @@ switch (args.FirstOrDefault() ?? "list")
         else app.Run();
         break;
     default:
-        Console.Error.WriteLine("Earth list | get ID | build [ID] | region LAT LON KM | world-tile COL ROW | import-world FILE | terrain REQUEST | frames REQUEST | validate FILE | preview FILE OUTPUT.png|- | translate FILE OUTPUT.glb|OUTPUT.obj | outlines FILE [PART] OUTPUT.json | review [MODEL] REQUEST | snapshot MODEL AT OUTPUT.json | refine [MODEL] REQUEST OUTPUT.json | check-pr BASE_SHA | test | test-api | mcp | serve [PORT] [--large]");
+        Console.Error.WriteLine("Earth list | get ID | build [ID] | region LAT LON KM | world-tile COL ROW | import-world FILE | terrain REQUEST | frames REQUEST | validate FILE | preview FILE OUTPUT.png|- [--compact] [--front|--oblique] | translate FILE OUTPUT.glb|OUTPUT.obj | outlines FILE [PART] OUTPUT.json [--compact] [--front|--oblique] | review [MODEL] REQUEST | snapshot MODEL AT OUTPUT.json | refine [MODEL] REQUEST OUTPUT.json | check-pr BASE_SHA | test | test-api | mcp | serve [PORT] [--large]");
         Environment.ExitCode = 2; break;
 }

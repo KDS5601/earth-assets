@@ -16,6 +16,10 @@ static class AgentTests
         Check((bool)discovery["policy"]!["autoMerge"]! == false,"no auto-merge");
         var spec=JsonNode.Parse(await http.GetStringAsync("/translate.openapi.json"))!;
         Check((string?)spec["info"]!["version"]==(string?)discovery["version"],"discovery version");
+        var preview=discovery["preview"]!;
+        Check((string?)preview["defaultResolution"]=="full" && (string?)preview["defaultView"]=="auto"
+            && (int)preview["full"]!["width"]! == 4000 && (int)preview["full"]!["height"]! == 2800
+            && (int)preview["compact"]!["width"]! == 1280 && (int)preview["compact"]!["height"]! == 896,"preview defaults");
         foreach(var op in discovery["actions"]!.AsArray())
             Check(spec["paths"]![(string)op!["path"]!]!["post"]!=null,"documented route");
         async Task<JsonNode> Post(string route,string data,int status=200)
@@ -92,6 +96,26 @@ static class AgentTests
             Check((int)frames["structuredContent"]!["frameCount"]! == 1,"MCP video frames");
             var ground=await Request("""{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"earth_terrain","arguments":{"body":{"lat":35,"lon":120,"km":0.1}}}}""");
             Check((string?)ground["structuredContent"]!["model"]!["kind"]=="terrain","MCP ground seed");
+            var demo=JsonNode.Parse(File.ReadAllText("examples/building.json"))!;
+            var render=await Request(System.Text.Json.JsonSerializer.Serialize(new {
+                jsonrpc="2.0",id=7,method="tools/call",@params=new {
+                    name="earth_preview",arguments=new {body=demo,resolution="compact",view="front"}
+                }
+            }));
+            var image=render["structuredContent"]!;
+            Check((string?)image["contentType"]=="image/png","MCP preview");
+            var token=image["token"]!.GetValue<string>();
+            var chunk=await Request(System.Text.Json.JsonSerializer.Serialize(new {
+                jsonrpc="2.0",id=8,method="tools/call",@params=new {name="earth_chunk",arguments=new {token,offset=0}}
+            }));
+            var png=Convert.FromBase64String((string)chunk["structuredContent"]!["base64"]!);
+            Check(System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(16))==1280,"MCP compact preview");
+            var invalid=await Request(System.Text.Json.JsonSerializer.Serialize(new {
+                jsonrpc="2.0",id=9,method="tools/call",@params=new {
+                    name="earth_outlines",arguments=new {body=demo,view="no-such-view"}
+                }
+            }));
+            Check((bool)invalid["isError"]! && (string?)invalid["structuredContent"]!["pointer"]=="/view","MCP view validation");
             input.Close();
             await process.WaitForExitAsync(cts.Token);
             Check(process.ExitCode==0,"clean EOF");
