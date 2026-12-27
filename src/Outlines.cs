@@ -57,7 +57,7 @@ static class Outlines
             var paths=Trace(edges[i]);
             result.Add(new {
                 index=i,part.Key,part.Detail,part.Center,part.Yaw,visible=paths.Count>0,
-                basis=part.Detail==0?"inferred":part.Detail==1?"observed-outline":part.Evidence!.Length>1?"multiple-views":"single-view",
+                basis=AgentApi.Basis(part),
                 projectionSource="model",paths,observations=part.Evidence??[]
             });
         }

@@ -376,5 +376,6 @@ static class ContractTests
         var incomplete = Json(box); incomplete.AsObject().Remove("source");
         await Reject(incomplete.ToJsonString(), 422, "required", "/source");
         Console.WriteLine("OK invalid inputs, privacy, revision types, content type, size and geometry");
+        await AgentTests.Run(client);
     }
 }

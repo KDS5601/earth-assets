@@ -6,6 +6,13 @@ if (args is ["import-world", var tiff])
     return;
 }
 
+if (args is ["mcp"])
+{
+    // Resolve the trusted checkout from the compiled out/Earth.dll location.
+    var root=Directory.GetParent(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar))!.FullName;
+    if(File.Exists(Path.Combine(root,"catalog.json"))) Directory.SetCurrentDirectory(root);
+}
+
 string catalog = File.ReadAllText("catalog.json");
 using var catalogDocument = JsonDocument.Parse(catalog, Translation.DocumentOptions);
 var directory = catalogDocument.RootElement.GetProperty("items");
@@ -73,7 +80,7 @@ switch (args.FirstOrDefault() ?? "list")
             bool separate = args[0]=="refine" && args.Length==4 || args[0]=="review" && args.Length==3;
             using var edits = separate ? JsonDocument.Parse(File.ReadAllBytes(args[2]), Translation.DocumentOptions) : null;
             var proposal = args[0] is "refine" or "review"
-                ? Refinement.Propose(edits?.RootElement ?? request.RootElement, separate ? request.RootElement : null) : null;
+                ? Refinement.Propose(edits?.RootElement ?? request.RootElement, separate ? request.RootElement : null, models) : null;
             var draft = proposal?.Candidate ?? Recipe.Parse(request.RootElement);
             if (args[0]=="snapshot") draft=Timeline.AsOf(draft,args[2]);
             if (args[0]=="outlines")
@@ -149,9 +156,11 @@ switch (args.FirstOrDefault() ?? "list")
         try { (box with { Scope = "private" }).Check(); throw new Exception("private scope"); } catch (RecipeError) { }
         try { (road with { Width = -2 }).Check(); throw new Exception("negative width"); } catch (RecipeError) { }
         Console.WriteLine("OK contribution formats and validation"); break;
+    case "mcp" when args.Length==1:
     case "serve":
     case "test-api":
         var testing = args[0] == "test-api";
+        var mcp = args[0] == "mcp";
         var host = WebApplication.CreateBuilder(Array.Empty<string>());
         bool large = !testing && args[^1] == "--large";
         // --large remains a compatible alias for the full-detail default.
@@ -160,8 +169,8 @@ switch (args.FirstOrDefault() ?? "list")
         if (argumentCount > 2) throw new ArgumentException("serve [PORT] [--large]");
         int port = argumentCount == 2 ? int.Parse(args[1]) : 5192;
         if (port < 1 || port > 65535) throw new ArgumentOutOfRangeException(nameof(port));
-        if (testing) host.Logging.ClearProviders();
-        host.WebHost.UseUrls($"http://127.0.0.1:{(testing ? 0 : port)}");
+        if (testing || mcp) host.Logging.ClearProviders();
+        host.WebHost.UseUrls($"http://127.0.0.1:{(testing || mcp ? 0 : port)}");
         host.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = Translation.RefineLimit(limit));
         var app = host.Build();
         app.MapGet("/catalog.json", () => Results.Text(catalog, "application/json"));
@@ -169,15 +178,18 @@ switch (args.FirstOrDefault() ?? "list")
         app.MapGet("/model.schema.json", () => Results.Text(File.ReadAllText("model.schema.json"), "application/json"));
         app.MapGet("/openapi.json", () => Results.Text(File.ReadAllText("openapi.json"), "application/json"));
         Translation.Map(app, limit, models);
-        if (testing)
+        if (testing || mcp)
         {
             await app.StartAsync();
-            try { await ContractTests.Run(app.Urls.Single()); }
+            try {
+                if(mcp)await AgentMcp.Run(app.Urls.Single());
+                else await ContractTests.Run(app.Urls.Single());
+            }
             finally { await app.StopAsync(); await app.DisposeAsync(); }
         }
         else app.Run();
         break;
     default:
-        Console.Error.WriteLine("Earth list | get ID | build [ID] | region LAT LON KM | world-tile COL ROW | import-world FILE | validate FILE | preview FILE OUTPUT.png|- | translate FILE OUTPUT.glb|OUTPUT.obj | outlines FILE [PART] OUTPUT.json | review [MODEL] REQUEST | snapshot MODEL AT OUTPUT.json | refine [MODEL] REQUEST OUTPUT.json | check-pr BASE_SHA | test | test-api | serve [PORT] [--large]");
+        Console.Error.WriteLine("Earth list | get ID | build [ID] | region LAT LON KM | world-tile COL ROW | import-world FILE | validate FILE | preview FILE OUTPUT.png|- | translate FILE OUTPUT.glb|OUTPUT.obj | outlines FILE [PART] OUTPUT.json | review [MODEL] REQUEST | snapshot MODEL AT OUTPUT.json | refine [MODEL] REQUEST OUTPUT.json | check-pr BASE_SHA | test | test-api | mcp | serve [PORT] [--large]");
         Environment.ExitCode = 2; break;
 }

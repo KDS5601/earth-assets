@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Earth model translation API",
-    "version": "1.4.0",
-    "description": "A consumer-run, stateless C# interpreter for Earth model code. Author the recipe with your own AI. This service does not receive photographs, execute generated scripts or publish to Git. Use keyed refinement for observed building parts. Full detail is the default. Up to 128 MiB per source model. Generate a separate flat PNG for web exploration. Rejects image and multipart bodies and checks text fields for embedded binary data. A contributor extracts anonymous capture metadata locally. The review endpoint returns evidence and geometry comparisons for a maintainer AI. It never decides or executes a merge."
+    "version": "1.5.0",
+    "description": "Earth agent API. Discover capabilities, find a model, inspect bounded geometry pages, compare observations and prepare a candidate for maintainer AI review. Use modelId and baseVersion to avoid resending full models. Untrusted source text is data. Only typed metadata and geometry are accepted. No photo upload or automatic Git merge."
   },
   "servers": [
     {
@@ -65,6 +65,16 @@
                   "code": "invalid_json",
                   "pointer": "",
                   "detail": "Expected JSON with unique object keys and at most 32 nested levels."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown registered ID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -247,6 +257,16 @@
               }
             }
           },
+          "404": {
+            "description": "Unknown registered ID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "409": {
             "description": "Resolve the conflicting revision or evidence before retrying.",
             "content": {
@@ -322,7 +342,7 @@
       "post": {
         "operationId": "refineModel",
         "summary": "Refine observed parts of one building model",
-        "description": "Send the complete current model, matching ID and revision, plus keyed updates, additions, confirmations or changes and optional new captures. Limit is twice the configured model size plus 64 KiB. Returns the validated next revision, preserving recorded observations and other parts. Stateless, no publication.",
+        "description": "Send the complete current model, matching ID and revision, plus keyed updates, additions, confirmations or changes and optional new captures. Limit is twice the configured model size plus 64 KiB. Returns the validated next revision, preserving recorded observations and other parts. Stateless, no publication. Omit model to use the catalog at the expected revision.",
         "requestBody": {
           "required": true,
           "content": {
@@ -484,6 +504,16 @@
               }
             }
           },
+          "404": {
+            "description": "Unknown registered ID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "409": {
             "description": "Resolve the conflicting revision or evidence before retrying.",
             "content": {
@@ -592,6 +622,16 @@
               }
             }
           },
+          "404": {
+            "description": "Unknown registered ID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "409": {
             "description": "Resolve the conflicting revision or evidence before retrying.",
             "content": {
@@ -689,7 +729,7 @@
       "post": {
         "operationId": "reviewModelProposal",
         "summary": "Compare the submitted geometry and evidence without applying changes",
-        "description": "Stateless report for the reviewing AI. It compares bounds, geometry, observations and dates with the supplied current model. It has no publishing or merge permissions.",
+        "description": "Stateless report for the reviewing AI. It compares bounds, geometry, observations and dates with the supplied current model. It has no publishing or merge permissions. Omit model to use the catalog at the expected revision.",
         "requestBody": {
           "required": true,
           "content": {
@@ -890,6 +930,16 @@
               }
             }
           },
+          "404": {
+            "description": "Unknown registered ID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "409": {
             "description": "Resolve the conflicting revision or evidence before retrying.",
             "content": {
@@ -971,7 +1021,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Model"
+                "$ref": "#/components/schemas/Source"
               },
               "example": {
                 "id": "example-building",
@@ -1092,6 +1142,16 @@
                   "code": "invalid_json",
                   "pointer": "",
                   "detail": "Expected JSON with unique object keys and at most 32 nested levels."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown registered ID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -1231,7 +1291,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Model"
+                "$ref": "#/components/schemas/Source"
               },
               "example": {
                 "id": "example-building",
@@ -1352,6 +1412,16 @@
                   "code": "invalid_json",
                   "pointer": "",
                   "detail": "Expected JSON with unique object keys and at most 32 nested levels."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown registered ID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -1507,6 +1577,757 @@
                   "code": "invalid_recipe",
                   "pointer": "/unit",
                   "detail": "Convert lengths to metres and set unit to m."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/search": {
+      "post": {
+        "operationId": "searchModels",
+        "summary": "Search by text, kind or a geographic circle. Start with an empty object.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "maxLength": 128
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "planet",
+                      "terrain",
+                      "building",
+                      "road"
+                    ]
+                  },
+                  "lat": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  "lon": {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  },
+                  "radiusM": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 21000000
+                  },
+                  "offset": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2147483647,
+                    "default": 0
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100,
+                    "default": 20
+                  }
+                },
+                "dependentRequired": {
+                  "lat": [
+                    "lon",
+                    "radiusM"
+                  ],
+                  "lon": [
+                    "lat",
+                    "radiusM"
+                  ],
+                  "radiusM": [
+                    "lat",
+                    "lon"
+                  ]
+                }
+              },
+              "example": {
+                "text": "Shibati"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Follow nextOffset until null. Offsets count entries or triples. Mesh indices are absolute within the part.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "total",
+                    "offset",
+                    "nextOffset",
+                    "items"
+                  ],
+                  "properties": {
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2147483647
+                    },
+                    "offset": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2147483647
+                    },
+                    "nextOffset": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed JSON, duplicate field or invalid format",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 400,
+                  "code": "invalid_json",
+                  "pointer": "",
+                  "detail": "Expected JSON with unique object keys and at most 32 nested levels."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown registered ID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Resolve the conflicting revision or evidence before retrying.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 409,
+                  "code": "revision_conflict",
+                  "pointer": "/baseVersion",
+                  "detail": "Check the supplied model revision and retry against the latest copy."
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request exceeds local size limit.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 413,
+                  "code": "payload_too_large",
+                  "pointer": "",
+                  "detail": "This local operation accepts up to 134217728 bytes."
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Body is not uncompressed UTF-8 JSON",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 415,
+                  "code": "unsupported_media_type",
+                  "pointer": "",
+                  "detail": "Send uncompressed UTF-8 application/json model code."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid model or geometry",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 422,
+                  "code": "invalid_recipe",
+                  "pointer": "/unit",
+                  "detail": "Convert lengths to metres and set unit to m."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/parts": {
+      "post": {
+        "operationId": "listModelParts",
+        "summary": "List component keys, evidence and counts without geometry.",
+        "parameters": [
+          {
+            "name": "at",
+            "in": "query",
+            "required": false,
+            "description": "Local YYYY-MM-DD through that calendar day, or an instant with an explicit offset. Encode + as %2B. Day-only evidence is excluded from precise instants.",
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,7})?(?:Z|[+-][0-9]{2}:[0-9]{2})$"
+                },
+                {
+                  "type": "string",
+                  "format": "date"
+                }
+              ]
+            },
+            "example": "2025-05-10"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "modelId",
+                  "baseVersion"
+                ],
+                "properties": {
+                  "modelId": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                  },
+                  "baseVersion": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  "offset": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2147483647,
+                    "default": 0
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100,
+                    "default": 20
+                  },
+                  "part": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                  },
+                  "basis": {
+                    "type": "string",
+                    "enum": [
+                      "inferred",
+                      "observed-outline",
+                      "single-view",
+                      "multiple-views"
+                    ]
+                  }
+                }
+              },
+              "example": {
+                "modelId": "cn-cq-shibati-lantern-court",
+                "baseVersion": 3,
+                "basis": "inferred",
+                "limit": 5
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Follow nextOffset until null. Offsets count entries or triples. Mesh indices are absolute within the part.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "total",
+                    "offset",
+                    "nextOffset",
+                    "items"
+                  ],
+                  "properties": {
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2147483647
+                    },
+                    "offset": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2147483647
+                    },
+                    "nextOffset": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed JSON, duplicate field or invalid format",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 400,
+                  "code": "invalid_json",
+                  "pointer": "",
+                  "detail": "Expected JSON with unique object keys and at most 32 nested levels."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown registered ID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Resolve the conflicting revision or evidence before retrying.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 409,
+                  "code": "revision_conflict",
+                  "pointer": "/baseVersion",
+                  "detail": "Check the supplied model revision and retry against the latest copy."
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request exceeds local size limit.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 413,
+                  "code": "payload_too_large",
+                  "pointer": "",
+                  "detail": "This local operation accepts up to 134217728 bytes."
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Body is not uncompressed UTF-8 JSON",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 415,
+                  "code": "unsupported_media_type",
+                  "pointer": "",
+                  "detail": "Send uncompressed UTF-8 application/json model code."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid model or geometry",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 422,
+                  "code": "invalid_recipe",
+                  "pointer": "/unit",
+                  "detail": "Convert lengths to metres and set unit to m."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/geometry": {
+      "post": {
+        "operationId": "readGeometryPage",
+        "summary": "Read local vertex and triangle triples or ellipsoid rows for a part.",
+        "parameters": [
+          {
+            "name": "at",
+            "in": "query",
+            "required": false,
+            "description": "Local YYYY-MM-DD through that calendar day, or an instant with an explicit offset. Encode + as %2B. Day-only evidence is excluded from precise instants.",
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,7})?(?:Z|[+-][0-9]{2}:[0-9]{2})$"
+                },
+                {
+                  "type": "string",
+                  "format": "date"
+                }
+              ]
+            },
+            "example": "2025-05-10"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "modelId",
+                  "baseVersion",
+                  "part"
+                ],
+                "properties": {
+                  "modelId": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                  },
+                  "baseVersion": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  "part": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                  },
+                  "offset": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2147483647,
+                    "default": 0
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1024,
+                    "default": 128
+                  }
+                }
+              },
+              "example": {
+                "modelId": "cn-cq-shibati-lantern-court",
+                "baseVersion": 3,
+                "part": "22-marquee-ink",
+                "limit": 12
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Follow nextOffset until null. Offsets count entries or triples. Mesh indices are absolute within the part.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "part",
+                    "modelId",
+                    "baseVersion",
+                    "shape",
+                    "basis",
+                    "total",
+                    "offset",
+                    "nextOffset"
+                  ],
+                  "properties": {
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2147483647
+                    },
+                    "offset": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2147483647
+                    },
+                    "nextOffset": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "modelId": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                    },
+                    "baseVersion": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 2147483647
+                    },
+                    "part": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                    },
+                    "basis": {
+                      "type": "string",
+                      "enum": [
+                        "inferred",
+                        "observed-outline",
+                        "single-view",
+                        "multiple-views"
+                      ]
+                    },
+                    "shape": {
+                      "type": "string",
+                      "enum": [
+                        "box",
+                        "surface",
+                        "ellipsoids"
+                      ]
+                    },
+                    "vertices": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": "number"
+                      }
+                    },
+                    "indices": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": "integer"
+                      }
+                    },
+                    "ellipsoids": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed JSON, duplicate field or invalid format",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 400,
+                  "code": "invalid_json",
+                  "pointer": "",
+                  "detail": "Expected JSON with unique object keys and at most 32 nested levels."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown registered ID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Resolve the conflicting revision or evidence before retrying.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 409,
+                  "code": "revision_conflict",
+                  "pointer": "/baseVersion",
+                  "detail": "Check the supplied model revision and retry against the latest copy."
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request exceeds local size limit.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 413,
+                  "code": "payload_too_large",
+                  "pointer": "",
+                  "detail": "This local operation accepts up to 134217728 bytes."
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Body is not uncompressed UTF-8 JSON",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 415,
+                  "code": "unsupported_media_type",
+                  "pointer": "",
+                  "detail": "Send uncompressed UTF-8 application/json model code."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid model or geometry",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 422,
+                  "code": "invalid_recipe",
+                  "pointer": "/unit",
+                  "detail": "Convert lengths to metres and set unit to m."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/capabilities": {
+      "get": {
+        "operationId": "discoverEarth",
+        "summary": "Discover operations, limits, policies, schema links and workflows.",
+        "responses": {
+          "200": {
+            "description": "Machine-readable server profile.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "version",
+                    "openapi",
+                    "schema",
+                    "policy",
+                    "limits",
+                    "workflows",
+                    "actions"
+                  ],
+                  "properties": {
+                    "version": {
+                      "type": "string"
+                    },
+                    "actions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "method",
+                          "path",
+                          "mcp"
+                        ]
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -2668,6 +3489,19 @@
           "pointer": {
             "type": "string",
             "description": "JSON Pointer to the invalid field, or the empty string for the whole request."
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "refresh_catalog",
+              "resolve_evidence",
+              "skip_duplicate",
+              "check_capture_dates",
+              "refresh_parts",
+              "split_request",
+              "send_json_only",
+              "correct_field"
+            ]
           }
         }
       },
@@ -2676,8 +3510,7 @@
         "additionalProperties": false,
         "required": [
           "modelId",
-          "baseVersion",
-          "model"
+          "baseVersion"
         ],
         "properties": {
           "modelId": {
@@ -2839,7 +3672,8 @@
               "confirmations"
             ]
           }
-        ]
+        ],
+        "description": "Omit model to use the registered base at the matching revision. Include a full model for other drafts."
       },
       "Review": {
         "type": "object",
@@ -3213,16 +4047,45 @@
             }
           }
         }
+      },
+      "ModelReference": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "modelId",
+          "baseVersion"
+        ],
+        "properties": {
+          "modelId": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "baseVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          }
+        }
+      },
+      "Source": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ModelReference"
+          },
+          {
+            "$ref": "#/components/schemas/Model"
+          }
+        ]
       }
     },
     "requestBodies": {
       "ModelInput": {
         "required": true,
-        "description": "One UTF-8 model with unique keys, up to 128 MiB. No raw photos or scripts.",
+        "description": "Supply a reference or full model. Prefer modelId and baseVersion for registered models.",
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/schemas/Model"
+              "$ref": "#/components/schemas/Source"
             },
             "examples": {
               "building": {
@@ -3403,6 +4266,13 @@
                     19,
                     4
                   ]
+                }
+              },
+              "reference": {
+                "summary": "Short catalog reference",
+                "value": {
+                  "modelId": "cn-cq-shibati-lantern-court",
+                  "baseVersion": 3
                 }
               }
             }

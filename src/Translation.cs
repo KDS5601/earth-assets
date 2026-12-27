@@ -12,10 +12,13 @@ static class Translation
 
     public static void Map(WebApplication app, long limit, IReadOnlyDictionary<string, Recipe> catalog)
     {
+        app.MapGet("/v1/capabilities", () => AgentApi.Capabilities());
         app.MapGet("/translate.openapi.json", () => Results.Text(File.ReadAllText("translate.openapi.json"), "application/json"));
-        app.MapPost("/v1/validate", (HttpContext context) => Run(context, "validate", limit));
-        app.MapPost("/v1/preview", (HttpContext context) => Run(context, "preview", limit));
-        app.MapPost("/v1/translate", (HttpContext context) => Run(context, "translate", limit));
+        foreach(string operation in new[] {"search","parts","geometry"})
+            app.MapPost("/v1/"+operation,(HttpContext context)=>Run(context,operation,limit,catalog));
+        app.MapPost("/v1/validate", (HttpContext context) => Run(context, "validate", limit, catalog));
+        app.MapPost("/v1/preview", (HttpContext context) => Run(context, "preview", limit, catalog));
+        app.MapPost("/v1/translate", (HttpContext context) => Run(context, "translate", limit, catalog));
         app.MapGet("/v1/models/{id}/outlines", async (HttpContext ctx, string id) =>
         {
             ctx.Response.Headers.CacheControl="no-store";
@@ -33,10 +36,10 @@ static class Translation
             catch(RecipeError e){await Problem(ctx,422,e.Code,e.Message,e.Pointer);}
             finally{Slot.Release();}
         });
-        app.MapPost("/v1/outlines", (HttpContext context) => Run(context, "outlines", limit));
-        app.MapPost("/v1/review", (HttpContext context) => Run(context, "review", limit));
-        app.MapPost("/v1/snapshot", (HttpContext context) => Run(context, "snapshot", limit));
-        app.MapPost("/v1/refine", (HttpContext context) => Run(context, "refine", limit));
+        app.MapPost("/v1/outlines", (HttpContext context) => Run(context, "outlines", limit, catalog));
+        app.MapPost("/v1/review", (HttpContext context) => Run(context, "review", limit, catalog));
+        app.MapPost("/v1/snapshot", (HttpContext context) => Run(context, "snapshot", limit, catalog));
+        app.MapPost("/v1/refine", (HttpContext context) => Run(context, "refine", limit, catalog));
     }
 
     public static Mesh Prepare(Recipe recipe)
@@ -88,7 +91,7 @@ static class Translation
 
     static Task Problem(HttpContext ctx, int status, string code, string detail, string pointer = "") =>
         Results.Problem(statusCode: status, type: "about:blank", detail: detail,
-            extensions: new Dictionary<string, object?> { ["code"] = code, ["pointer"] = pointer }).ExecuteAsync(ctx);
+            extensions: new Dictionary<string, object?> { ["code"] = code, ["pointer"] = pointer, ["action"] = AgentApi.Recovery(code) }).ExecuteAsync(ctx);
 
     static async Task SendOutlines(HttpContext ctx, Recipe source)
     {
@@ -99,7 +102,7 @@ static class Translation
         await ctx.Response.WriteAsJsonAsync(projected,Outlines.Output,ctx.RequestAborted);
     }
 
-    static async Task Run(HttpContext ctx, string operation, long limit)
+    static async Task Run(HttpContext ctx, string operation, long limit, IReadOnlyDictionary<string, Recipe> catalog)
     {
         var request = ctx.Request;
         var ct = ctx.RequestAborted;
@@ -137,8 +140,39 @@ static class Translation
             Proposal? edits=null;
             using (var doc = await JsonDocument.ParseAsync(request.Body, DocumentOptions, ct))
             {
-                if (proposal) edits = Refinement.Propose(doc.RootElement);
-                recipe = edits?.Candidate ?? Recipe.Parse(doc.RootElement);
+                var root=doc.RootElement;
+                var atFilter=request.Query["at"];
+                if(operation is "search" or "parts" or "geometry")
+                {
+                    if(atFilter.Count>1 || (operation=="search" && atFilter.Count>0))
+                        throw new RecipeError("invalid_recipe","/at","Use one date on part or geometry reads.");
+                    Recipe Select(string id,int version){
+                        var m=AgentApi.Resolve(catalog,id,version);
+                        return atFilter.Count==1? Timeline.AsOf(m,atFilter[0]!) : m;
+                    }
+                    object result;
+                    if(operation=="search")result=AgentApi.Search(catalog,AgentApi.Read<ModelSearch>(root));
+                    else if(operation=="parts")
+                    {
+                        var q=AgentApi.Read<PartQuery>(root);
+                        result=AgentApi.Parts(Select(q.ModelId,q.BaseVersion),q);
+                    }
+                    else
+                    {
+                        var q=AgentApi.Read<GeometryQuery>(root);
+                        result=AgentApi.Geometry(Select(q.ModelId,q.BaseVersion),q);
+                    }
+                    await ctx.Response.WriteAsJsonAsync(result,ct);
+                    return;
+                }
+                if (proposal) edits = Refinement.Propose(root, catalog:catalog);
+                if(edits!=null) recipe=edits.Candidate;
+                else if(root.ValueKind==JsonValueKind.Object && root.TryGetProperty("modelId",out _))
+                {
+                    var reference=AgentApi.Read<ModelReference>(root);
+                    recipe=AgentApi.Resolve(catalog,reference.ModelId,reference.BaseVersion);
+                }
+                else recipe=Recipe.Parse(root);
             }
             var at=request.Query["at"];
             if (at.Count!=0 || operation=="snapshot")
@@ -192,7 +226,7 @@ static class Translation
         catch (JsonException) { await Problem(ctx, 400, "invalid_json", "Expected JSON with unique object keys and at most 32 nested levels."); }
         catch (RecipeError e)
         {
-            int status = e.Code is "revision_conflict" or "detail_loss" or "evidence_conflict" or "no_new_evidence" or "time_conflict" ? 409 : 422;
+            int status = e.Code == "not_found" ? 404 : e.Code is "revision_conflict" or "detail_loss" or "evidence_conflict" or "no_new_evidence" or "time_conflict" ? 409 : 422;
             await Problem(ctx, status, e.Code, e.Message, e.Pointer);
         }
         finally { Slot.Release(); }

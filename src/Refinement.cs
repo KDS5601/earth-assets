@@ -98,19 +98,28 @@ static class Refinement
     public static Recipe Apply(JsonElement request, JsonElement? separateModel = null) =>
         Propose(request, separateModel).Candidate;
 
-    public static Proposal Propose(JsonElement request, JsonElement? separateModel = null)
+    public static Proposal Propose(JsonElement request, JsonElement? separateModel = null, IReadOnlyDictionary<string,Recipe>? catalog = null)
     {
         Require(request.ValueKind == JsonValueKind.Object, "", "Send a refinement request.");
         foreach (var field in request.EnumerateObject())
             Require(field.Name is "model" or "modelId" or "baseVersion" or "updates" or "additions" or "changes" or "captures" or "confirmations",
                 "/" + field.Name.Replace("~","~0").Replace("/","~1"), "Unexpected refinement field.", "unexpected_field");
         Require(!separateModel.HasValue || !request.TryGetProperty("model", out _), "/model", "Supply the model exactly once.");
-        if (!separateModel.HasValue) Require(request.TryGetProperty("model", out _), "/model", "Missing model.", "required");
+
         foreach (var key in new[] { "modelId", "baseVersion" })
             Require(request.TryGetProperty(key, out _), "/" + key, "Missing refinement field.", "required");
         Recipe model;
-        try { model = Recipe.Parse(separateModel ?? request.GetProperty("model")); }
-        catch (RecipeError e) { throw new RecipeError(e.Code, "/model" + e.Pointer, e.Message); }
+        if (!separateModel.HasValue && !request.TryGetProperty("model",out _))
+        {
+            if(catalog==null) throw new RecipeError("required","/model","Supply a model file.");
+            string? target=request.GetProperty("modelId").ValueKind==JsonValueKind.String?request.GetProperty("modelId").GetString():null;
+            if(target==null||!catalog.TryGetValue(target,out model!)) throw new RecipeError("not_found","/modelId","Use a registered model ID.");
+        }
+        else
+        {
+            try { model = Recipe.Parse(separateModel ?? request.GetProperty("model")); }
+            catch (RecipeError e) { throw new RecipeError(e.Code, "/model" + e.Pointer, e.Message); }
+        }
         Require(model.Kind == "building", "/model/kind", "Only exterior and shared building parts can be refined.");
         var id = request.GetProperty("modelId");
         var revision = request.GetProperty("baseVersion");
