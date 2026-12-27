@@ -66,7 +66,7 @@
       "path": "models/cn-cq-shibati-lantern-court.json"
     },
     {
-      "version": 1,
+      "version": 2,
       "id": "kr-seoul-park-dolgorae",
       "kind": "building",
       "title": "서울함공원 · 돌고래급 잠수정 단면",
@@ -78,7 +78,7 @@
       "path": "models/kr-seoul-park-dolgorae.json"
     },
     {
-      "version": 1,
+      "version": 2,
       "id": "kr-seoul-park-foredeck",
       "kind": "building",
       "title": "서울함공원 · 서울함 앞갑판과 함교",
@@ -90,7 +90,7 @@
       "path": "models/kr-seoul-park-foredeck.json"
     },
     {
-      "version": 1,
+      "version": 2,
       "id": "kr-seoul-park-wheelhouse",
       "kind": "building",
       "title": "서울함공원 · 조타실 전시",
@@ -102,7 +102,7 @@
       "path": "models/kr-seoul-park-wheelhouse.json"
     },
     {
-      "version": 1,
+      "version": 2,
       "id": "kr-seoul-park-berth",
       "kind": "building",
       "title": "서울함공원 · 수병 침실 전시",
@@ -114,7 +114,7 @@
       "path": "models/kr-seoul-park-berth.json"
     },
     {
-      "version": 1,
+      "version": 2,
       "id": "kr-seoul-park-radio",
       "kind": "building",
       "title": "서울함공원 · 통신대 전시",
@@ -126,7 +126,7 @@
       "path": "models/kr-seoul-park-radio.json"
     },
     {
-      "version": 1,
+      "version": 2,
       "id": "kr-seoul-park-gauges",
       "kind": "building",
       "title": "서울함공원 · 기관 제어반 전시",
@@ -138,7 +138,7 @@
       "path": "models/kr-seoul-park-gauges.json"
     },
     {
-      "version": 1,
+      "version": 2,
       "id": "kr-seoul-park-plotting",
       "kind": "building",
       "title": "서울함공원 · 전탐실 전시",
