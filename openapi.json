@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Earth model source API",
-    "version": "1.0.0",
-    "description": "Read public model code and its schema. Build meshes locally. Changes go through GitHub pull requests."
+    "version": "1.1.0",
+    "description": "Read public model code and its JSON Schema. Discover the consumer-run POST API in translate.openapi.json. GitHub Raw serves GET only. Contributions use pull requests."
   },
   "servers": [
     {
@@ -73,8 +73,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true
+                  "$ref": "./model.schema.json"
                 }
               },
               "text/plain": {
@@ -127,6 +126,30 @@
           },
           "404": {
             "description": "No published model with this id"
+          }
+        }
+      }
+    },
+    "/translate.openapi.json": {
+      "get": {
+        "operationId": "getTranslationContract",
+        "summary": "Get the OpenAPI description for a local model translator",
+        "responses": {
+          "200": {
+            "description": "Translation API contract. Use servers listed in that document.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "description": "JSON-encoded text on GitHub Raw"
+                }
+              }
+            }
           }
         }
       }

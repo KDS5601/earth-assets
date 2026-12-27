@@ -1,0 +1,780 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Earth model translation API",
+    "version": "1.0.0",
+    "description": "A consumer-run, stateless C# interpreter for Earth model code. Author the recipe with your own AI. This service does not receive photographs, execute generated scripts or publish to Git."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:5192",
+      "description": "Loopback reference service on the machine running Earth serve. Replace only with your own trusted implementation."
+    }
+  ],
+  "paths": {
+    "/v1/validate": {
+      "post": {
+        "operationId": "validateModel",
+        "summary": "Validate one recipe and report the resulting geometry",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/ModelInput"
+        },
+        "responses": {
+          "200": {
+            "description": "Model is valid and can be built. No file is saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Validation"
+                },
+                "example": {
+                  "valid": true,
+                  "id": "example-building",
+                  "version": 1,
+                  "kind": "building",
+                  "unit": "m",
+                  "vertices": 24,
+                  "triangles": 12,
+                  "frame": "east-up-south",
+                  "bounds": {
+                    "min": [
+                      -5,
+                      0,
+                      -6
+                    ],
+                    "max": [
+                      5,
+                      8,
+                      6
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed JSON, duplicate field or invalid format",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 400,
+                  "code": "invalid_json",
+                  "pointer": "",
+                  "detail": "Expected JSON with unique object keys and at most 32 nested levels."
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request exceeds 1 MiB",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 413,
+                  "code": "payload_too_large",
+                  "pointer": "",
+                  "detail": "The local v1 service accepts up to 1048576 bytes."
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Body is not uncompressed UTF-8 JSON",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 415,
+                  "code": "unsupported_media_type",
+                  "pointer": "",
+                  "detail": "Send uncompressed UTF-8 application/json model code."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid model or geometry",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 422,
+                  "code": "invalid_recipe",
+                  "pointer": "/unit",
+                  "detail": "Convert lengths to metres and set unit to m."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/translate": {
+      "post": {
+        "operationId": "translateModel",
+        "summary": "Translate one recipe to GLB or OBJ without publishing",
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "glb",
+                "obj"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/ModelInput"
+        },
+        "responses": {
+          "200": {
+            "description": "An in-memory GLB or a streamed, one-based OBJ mesh. Both are Y-up in metres.",
+            "headers": {
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "attachment; filename=\"example-building-v1.glb\""
+              }
+            },
+            "content": {
+              "model/gltf-binary": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary",
+                  "description": "GLB 2.0 with vertex colors, normals and provenance in node extras."
+                }
+              },
+              "model/obj": {
+                "schema": {
+                  "type": "string",
+                  "description": "Wavefront OBJ text, positions and faces only. Retain the recipe for provenance."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed JSON, duplicate field or invalid format",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 400,
+                  "code": "invalid_json",
+                  "pointer": "",
+                  "detail": "Expected JSON with unique object keys and at most 32 nested levels."
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request exceeds 1 MiB",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 413,
+                  "code": "payload_too_large",
+                  "pointer": "",
+                  "detail": "The local v1 service accepts up to 1048576 bytes."
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Body is not uncompressed UTF-8 JSON",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 415,
+                  "code": "unsupported_media_type",
+                  "pointer": "",
+                  "detail": "Send uncompressed UTF-8 application/json model code."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid model or geometry",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "status": 422,
+                  "code": "invalid_recipe",
+                  "pointer": "/unit",
+                  "detail": "Convert lengths to metres and set unit to m."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Model": {
+        "title": "Earth model code v1",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "version",
+          "kind",
+          "unit",
+          "source",
+          "sourceUrl",
+          "license"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "title_en": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "planet",
+              "terrain",
+              "building",
+              "road"
+            ],
+            "type": "string"
+          },
+          "unit": {
+            "const": "m",
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "description": "Positive revision of this model, independent of the API major version."
+          },
+          "lat": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90,
+            "description": "WGS84 latitude of the model anchor in degrees north."
+          },
+          "lon": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180,
+            "description": "WGS84 longitude of the model anchor in degrees east."
+          },
+          "segments": {
+            "enum": [
+              360,
+              1080,
+              2160
+            ],
+            "type": "integer"
+          },
+          "km": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1000,
+            "description": "Side length in kilometres of the square patch centred on the anchor."
+          },
+          "scope": {
+            "enum": [
+              "exterior",
+              "shared"
+            ],
+            "type": "string",
+            "description": "Only building exteriors or permitted shared areas. Never encode home interiors."
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "sourceUrl": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://[^\\s/@?#]+(?:[/?#][^\\s]*)?$",
+            "description": "Public evidence reference, never fetched by the translator."
+          },
+          "license": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "width": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 500,
+            "description": "Total width in metres."
+          },
+          "points": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 16384,
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": -1000000,
+                "maximum": 1000000
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "description": "Ordered road centreline [east, north, up] in metres. Consecutive points must be horizontally distinct. Split sharp reversals."
+          },
+          "parts": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 2048,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "center",
+                "size"
+              ],
+              "properties": {
+                "center": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "minimum": -1000000,
+                    "maximum": 1000000
+                  },
+                  "minItems": 3,
+                  "maxItems": 3,
+                  "description": "Box centre, [east, north, up] in metres."
+                },
+                "size": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1000000
+                  },
+                  "minItems": 3,
+                  "maxItems": 3,
+                  "description": "Full dimensions along the unrotated local east, north and up axes."
+                },
+                "yaw": {
+                  "type": "number",
+                  "description": "Degrees counterclockwise around the up axis.",
+                  "default": 0
+                }
+              }
+            }
+          }
+        },
+        "oneOf": [
+          {
+            "properties": {
+              "kind": {
+                "const": "planet",
+                "type": "string"
+              }
+            },
+            "required": [
+              "segments"
+            ],
+            "type": "object",
+            "propertyNames": {
+              "enum": [
+                "id",
+                "title",
+                "version",
+                "kind",
+                "unit",
+                "source",
+                "sourceUrl",
+                "license",
+                "title_en",
+                "segments"
+              ]
+            }
+          },
+          {
+            "properties": {
+              "kind": {
+                "const": "terrain",
+                "type": "string"
+              }
+            },
+            "required": [
+              "lat",
+              "lon",
+              "km"
+            ],
+            "type": "object",
+            "propertyNames": {
+              "enum": [
+                "id",
+                "title",
+                "version",
+                "kind",
+                "unit",
+                "source",
+                "sourceUrl",
+                "license",
+                "title_en",
+                "lat",
+                "lon",
+                "km"
+              ]
+            }
+          },
+          {
+            "properties": {
+              "kind": {
+                "const": "building",
+                "type": "string"
+              }
+            },
+            "required": [
+              "lat",
+              "lon",
+              "parts",
+              "scope"
+            ],
+            "type": "object",
+            "propertyNames": {
+              "enum": [
+                "id",
+                "title",
+                "version",
+                "kind",
+                "unit",
+                "source",
+                "sourceUrl",
+                "license",
+                "title_en",
+                "lat",
+                "lon",
+                "parts",
+                "scope"
+              ]
+            }
+          },
+          {
+            "properties": {
+              "kind": {
+                "const": "road",
+                "type": "string"
+              }
+            },
+            "required": [
+              "lat",
+              "lon",
+              "width",
+              "points"
+            ],
+            "type": "object",
+            "propertyNames": {
+              "enum": [
+                "id",
+                "title",
+                "version",
+                "kind",
+                "unit",
+                "source",
+                "sourceUrl",
+                "license",
+                "title_en",
+                "lat",
+                "lon",
+                "width",
+                "points"
+              ]
+            }
+          }
+        ],
+        "description": "One complete model. Local positions are [east, north, up] in metres from the WGS84 anchor. No executable code, photos or camera locations."
+      },
+      "Validation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "valid": {
+            "type": "boolean",
+            "const": true
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "description": "Positive revision of this model, independent of the API major version."
+          },
+          "kind": {
+            "enum": [
+              "planet",
+              "terrain",
+              "building",
+              "road"
+            ],
+            "type": "string"
+          },
+          "unit": {
+            "const": "m",
+            "type": "string"
+          },
+          "vertices": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "triangles": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "frame": {
+            "type": "string",
+            "enum": [
+              "east-up-south",
+              "ecef-x-z-minus-y"
+            ],
+            "description": "Output XYZ order in both GLB and OBJ. Local [E,N,U] maps to [E,U,-N]. Earth maps ECEF [X,Y,Z] to [X,Z,-Y]."
+          },
+          "bounds": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "min",
+              "max"
+            ],
+            "properties": {
+              "min": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 3,
+                "items": {
+                  "type": "number"
+                }
+              },
+              "max": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 3,
+                "items": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        },
+        "required": [
+          "valid",
+          "id",
+          "version",
+          "kind",
+          "unit",
+          "vertices",
+          "triangles",
+          "frame",
+          "bounds"
+        ]
+      },
+      "Problem": {
+        "type": "object",
+        "description": "Problem details. Use code and pointer to correct the input.",
+        "required": [
+          "status",
+          "code",
+          "pointer",
+          "detail"
+        ],
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "enum": [
+              400,
+              413,
+              415,
+              422
+            ]
+          },
+          "detail": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "invalid_format",
+              "invalid_json",
+              "payload_too_large",
+              "unsupported_media_type",
+              "invalid_recipe",
+              "invalid_kind",
+              "unexpected_field",
+              "required",
+              "invalid_geometry"
+            ]
+          },
+          "pointer": {
+            "type": "string",
+            "description": "JSON Pointer to the invalid field, or the empty string for the whole request."
+          }
+        }
+      }
+    },
+    "requestBodies": {
+      "ModelInput": {
+        "required": true,
+        "description": "Send the recipe object itself. Limit 1,048,576 bytes, unique JSON keys, UTF-8. No raw photos or scripts.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Model"
+            },
+            "examples": {
+              "building": {
+                "summary": "An exterior test block, 10 × 12 × 8 m",
+                "value": {
+                  "id": "example-building",
+                  "title": "Synthetic exterior block",
+                  "kind": "building",
+                  "unit": "m",
+                  "version": 1,
+                  "scope": "exterior",
+                  "lat": 0,
+                  "lon": 0,
+                  "parts": [
+                    {
+                      "center": [
+                        0,
+                        0,
+                        4
+                      ],
+                      "size": [
+                        10,
+                        12,
+                        8
+                      ],
+                      "yaw": 0
+                    }
+                  ],
+                  "license": "Test geometry only",
+                  "source": "Synthetic, no real address",
+                  "sourceUrl": "https://github.com/KDS5601/earth-assets/tree/main/examples"
+                }
+              },
+              "road": {
+                "summary": "A six metre wide road with one bend",
+                "value": {
+                  "id": "example-road",
+                  "title": "Synthetic road ribbon",
+                  "kind": "road",
+                  "unit": "m",
+                  "version": 1,
+                  "lat": 0,
+                  "lon": 0,
+                  "width": 6,
+                  "points": [
+                    [
+                      -25,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      25,
+                      5,
+                      1
+                    ]
+                  ],
+                  "license": "Test geometry only",
+                  "source": "Synthetic, no real address",
+                  "sourceUrl": "https://github.com/KDS5601/earth-assets/tree/main/examples"
+                }
+              },
+              "terrain": {
+                "summary": "The published Hallasan terrain patch",
+                "value": {
+                  "version": 1,
+                  "id": "halla-terrain",
+                  "kind": "terrain",
+                  "title": "한라산 주변 지형",
+                  "title_en": "Hallasan",
+                  "unit": "m",
+                  "lat": 33.3617,
+                  "lon": 126.5292,
+                  "km": 50,
+                  "source": "NOAA NCEI ETOPO 2022 (Ice Surface, 60 arc seconds)",
+                  "sourceUrl": "https://doi.org/10.25921/fd45-gt74",
+                  "license": "NOAA ETOPO 2022, free use and redistribution. Not for legal use."
+                }
+              },
+              "planet": {
+                "summary": "The published Earth model",
+                "value": {
+                  "version": 1,
+                  "id": "earth-wgs84",
+                  "kind": "planet",
+                  "title": "지구 전체",
+                  "title_en": "Earth",
+                  "unit": "m",
+                  "segments": 1080,
+                  "source": "NOAA NCEI ETOPO 2022 (Ice Surface, 60 arc seconds)",
+                  "sourceUrl": "https://doi.org/10.25921/fd45-gt74",
+                  "license": "NOAA ETOPO 2022, free use and redistribution. Not for legal use."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

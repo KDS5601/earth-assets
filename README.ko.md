@@ -12,6 +12,10 @@ GPT는 GitHub 연결을 통해 `KDS5601/earth-assets`의 [목록](https://raw.gi
 - [서울 주변](models/seoul-terrain.json) · 100 × 100 km
 - [한라산 주변](models/halla-terrain.json) · 50 × 50 km
 
+## AI가 작성한 모델 코드 변환
+
+사용자의 AI가 허가받은 사진을 해석해 모델 명세를 작성합니다. 제작자는 이 JSON을 [v1 변환 규격](TRANSLATION.ko.md)에 따라 검증하고 GLB 또는 OBJ로 변환할 수 있습니다. [로컬 OpenAPI 명세](translate.openapi.json)를 제공합니다. 사진은 보내지 않습니다.
+
 ## 특정 모델만 생성하기
 
 .NET 11 SDK에서 저장소 최상위 경로를 기준으로 실행합니다.
@@ -24,7 +28,7 @@ dotnet out/Earth.dll build halla-terrain
 dotnet out/Earth.dll region 37.49227 127.00524 50
 ```
 
-마지막 명령은 위도, 경도, 한 변의 길이(km)를 받아 서초동 대법원 주변 50 km 지형을 생성합니다. 건물은 포함하지 않습니다. 결과는 `out/glb/v1/`에 저장되며 사용자 지정 구역은 `custom-region.glb`를 교체합니다. `build` 뒤에 ID를 생략하면 등록된 모델을 전부 생성합니다. `serve`로 `http://127.0.0.1:5192`에서 읽기 전용 API를 실행할 수 있습니다.
+마지막 명령은 위도, 경도, 한 변의 길이(km)를 받아 서초동 대법원 주변 50 km 지형을 생성합니다. 건물은 포함하지 않습니다. 결과는 `out/glb/v1/`에 저장되며 사용자 지정 구역은 `custom-region.glb`를 교체합니다. `build` 뒤에 ID를 생략하면 등록된 모델을 전부 생성합니다. `serve`로 `http://127.0.0.1:5192`에서 조회와 변환 API를 실행할 수 있습니다. GitHub Raw는 조회만 지원합니다.
 
 ## 다른 AI와 공동 작업하기
 

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/model.schema.json",
-  "title": "Earth model recipe",
+  "title": "Earth model code v1",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -21,7 +21,8 @@
     },
     "title": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "pattern": "\\S"
     },
     "title_en": {
       "type": "string"
@@ -32,60 +33,74 @@
         "terrain",
         "building",
         "road"
-      ]
+      ],
+      "type": "string"
     },
     "unit": {
-      "const": "m"
+      "const": "m",
+      "type": "string"
     },
     "version": {
       "type": "integer",
-      "minimum": 1
+      "minimum": 1,
+      "maximum": 2147483647,
+      "description": "Positive revision of this model, independent of the API major version."
     },
     "lat": {
       "type": "number",
       "minimum": -90,
-      "maximum": 90
+      "maximum": 90,
+      "description": "WGS84 latitude of the model anchor in degrees north."
     },
     "lon": {
       "type": "number",
       "minimum": -180,
-      "maximum": 180
+      "maximum": 180,
+      "description": "WGS84 longitude of the model anchor in degrees east."
     },
     "segments": {
       "enum": [
         360,
         1080,
         2160
-      ]
+      ],
+      "type": "integer"
     },
     "km": {
       "type": "number",
       "exclusiveMinimum": 0,
-      "maximum": 1000
+      "maximum": 1000,
+      "description": "Side length in kilometres of the square patch centred on the anchor."
     },
     "scope": {
       "enum": [
         "exterior",
         "shared"
-      ]
+      ],
+      "type": "string",
+      "description": "Only building exteriors or permitted shared areas. Never encode home interiors."
     },
     "source": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "pattern": "\\S"
     },
     "sourceUrl": {
       "type": "string",
       "format": "uri",
-      "pattern": "^https://"
+      "pattern": "^https://[^\\s/@?#]+(?:[/?#][^\\s]*)?$",
+      "description": "Public evidence reference, never fetched by the translator."
     },
     "license": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "pattern": "\\S"
     },
     "width": {
       "type": "number",
       "exclusiveMinimum": 0,
-      "maximum": 500
+      "maximum": 500,
+      "description": "Total width in metres."
     },
     "points": {
       "type": "array",
@@ -101,7 +116,7 @@
         "minItems": 3,
         "maxItems": 3
       },
-      "description": "Ordered centreline in local [east,north,up] metres."
+      "description": "Ordered road centreline [east, north, up] in metres. Consecutive points must be horizontally distinct. Split sharp reversals."
     },
     "parts": {
       "type": "array",
@@ -123,7 +138,8 @@
               "maximum": 1000000
             },
             "minItems": 3,
-            "maxItems": 3
+            "maxItems": 3,
+            "description": "Box centre, [east, north, up] in metres."
           },
           "size": {
             "type": "array",
@@ -133,11 +149,13 @@
               "maximum": 1000000
             },
             "minItems": 3,
-            "maxItems": 3
+            "maxItems": 3,
+            "description": "Full dimensions along the unrotated local east, north and up axes."
           },
           "yaw": {
             "type": "number",
-            "description": "Degrees counterclockwise around the up axis."
+            "description": "Degrees counterclockwise around the up axis.",
+            "default": 0
           }
         }
       }
@@ -147,29 +165,64 @@
     {
       "properties": {
         "kind": {
-          "const": "planet"
+          "const": "planet",
+          "type": "string"
         }
       },
       "required": [
         "segments"
-      ]
+      ],
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "id",
+          "title",
+          "version",
+          "kind",
+          "unit",
+          "source",
+          "sourceUrl",
+          "license",
+          "title_en",
+          "segments"
+        ]
+      }
     },
     {
       "properties": {
         "kind": {
-          "const": "terrain"
+          "const": "terrain",
+          "type": "string"
         }
       },
       "required": [
         "lat",
         "lon",
         "km"
-      ]
+      ],
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "id",
+          "title",
+          "version",
+          "kind",
+          "unit",
+          "source",
+          "sourceUrl",
+          "license",
+          "title_en",
+          "lat",
+          "lon",
+          "km"
+        ]
+      }
     },
     {
       "properties": {
         "kind": {
-          "const": "building"
+          "const": "building",
+          "type": "string"
         }
       },
       "required": [
@@ -177,12 +230,31 @@
         "lon",
         "parts",
         "scope"
-      ]
+      ],
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "id",
+          "title",
+          "version",
+          "kind",
+          "unit",
+          "source",
+          "sourceUrl",
+          "license",
+          "title_en",
+          "lat",
+          "lon",
+          "parts",
+          "scope"
+        ]
+      }
     },
     {
       "properties": {
         "kind": {
-          "const": "road"
+          "const": "road",
+          "type": "string"
         }
       },
       "required": [
@@ -190,7 +262,26 @@
         "lon",
         "width",
         "points"
-      ]
+      ],
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "id",
+          "title",
+          "version",
+          "kind",
+          "unit",
+          "source",
+          "sourceUrl",
+          "license",
+          "title_en",
+          "lat",
+          "lon",
+          "width",
+          "points"
+        ]
+      }
     }
-  ]
+  ],
+  "description": "One complete model. Local positions are [east, north, up] in metres from the WGS84 anchor. No executable code, photos or camera locations."
 }

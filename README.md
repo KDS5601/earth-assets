@@ -14,6 +14,10 @@ Open the [catalog](https://raw.githubusercontent.com/KDS5601/earth-assets/main/c
 | Seoul | [seoul-terrain](models/seoul-terrain.json) | 100 × 100 km |
 | Hallasan | [halla-terrain](models/halla-terrain.json) | 50 × 50 km |
 
+## Translate AI-authored code
+
+An AI can interpret an authorized photo and write a recipe that a separate tool translates into GLB or OBJ. See the [v1 contract and examples](TRANSLATION.md) and [local OpenAPI document](translate.openapi.json). Send JSON only. The public GET endpoints do not accept translation requests.
+
 ## Build locally
 
 Use the .NET 11 SDK and run from the repository root. No map provider or token is needed.
@@ -26,7 +30,7 @@ dotnet out/Earth.dll build halla-terrain
 dotnet out/Earth.dll region 37.49227 127.00524 50
 ```
 
-The last example builds a square 50 km across. Results go to `out/glb/v1/`. A custom region replaces the previous `custom-region.glb`. Run `build` without an ID to build everything. Run `serve` to serve the same JSON at `http://127.0.0.1:5192`. The server cannot write to Git. Use a branch and pull request to contribute.
+The last example builds a square 50 km across. Results go to `out/glb/v1/`. A custom region replaces the previous `custom-region.glb`. Run `build` without an ID to build everything. Run `serve` for the read and translation APIs at `http://127.0.0.1:5192`. The server cannot write to Git. Use a branch and pull request to contribute.
 
 ## Contributing from photos and observations
 

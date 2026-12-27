@@ -1,18 +1,13 @@
 using System.Text.Json;
-using System.Text.Json.Serialization;
 
-var json = new JsonSerializerOptions(JsonSerializerDefaults.Web)
-{
-    UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
-};
 string catalog = File.ReadAllText("catalog.json");
 var directory = JsonDocument.Parse(catalog).RootElement.GetProperty("items");
 var files = new Dictionary<string, string>(StringComparer.Ordinal);
 var models = new Dictionary<string, Recipe>(StringComparer.Ordinal);
 Recipe Parse(string text)
 {
-    var result = JsonSerializer.Deserialize<Recipe>(text, json) ?? throw new InvalidDataException();
-    result.Check(); return result;
+    using var doc = JsonDocument.Parse(text, Translation.DocumentOptions);
+    return Recipe.Parse(doc.RootElement);
 }
 foreach (var entry in directory.EnumerateArray())
 {
@@ -55,9 +50,25 @@ switch (args.FirstOrDefault() ?? "list")
         var patch = models["seoul-terrain"] with { Id = "custom-region", Title = "Local terrain", Title_en = "Local terrain", Lat = lat, Lon = lon, Km = size };
         Build(patch); break;
     case "validate" when args.Length == 2:
-        var draft = Parse(File.ReadAllText(args[1]));
-        var preview = Mesh.Create(draft);
-        Console.WriteLine($"{draft.Id}: {preview.Glb(draft).Length} bytes (not published)");
+    case "translate" when args.Length == 3:
+        try
+        {
+            var draft = Parse(File.ReadAllText(args[1]));
+            var mesh = Translation.Prepare(draft);
+            if (args[0] == "translate")
+            {
+                var format = Path.GetExtension(args[2]).ToLowerInvariant();
+                if (format is not (".glb" or ".obj")) throw new ArgumentException("Use a .glb or .obj output path.");
+                await using var output = new FileStream(args[2], FileMode.CreateNew, FileAccess.Write);
+                await Translation.Write(mesh, draft, format[1..], output, CancellationToken.None);
+            }
+            Console.WriteLine(JsonSerializer.Serialize(Translation.Report(mesh, draft)));
+        }
+        catch (Exception ex) when (ex is JsonException or RecipeError or IOException or ArgumentException)
+        {
+            Console.Error.WriteLine(ex is RecipeError error ? $"{error.Code} {error.Pointer}: {error.Message}" : ex.Message);
+            Environment.ExitCode = 1;
+        }
         break;
     case "test":
         void Check(bool condition, string reason) { if (!condition) throw new Exception(reason); }
@@ -82,19 +93,33 @@ switch (args.FirstOrDefault() ?? "list")
         var box = Parse(File.ReadAllText("examples/building.json"));
         var road = Parse(File.ReadAllText("examples/road.json"));
         Check(Mesh.Create(box).Faces == 12, "box"); Check(Mesh.Create(road).Faces == 4, "road");
-        try { (box with { Scope = "private" }).Check(); throw new Exception("private scope"); } catch (InvalidDataException) { }
-        try { (road with { Width = -2 }).Check(); throw new Exception("negative width"); } catch (InvalidDataException) { }
+        try { (box with { Scope = "private" }).Check(); throw new Exception("private scope"); } catch (RecipeError) { }
+        try { (road with { Width = -2 }).Check(); throw new Exception("negative width"); } catch (RecipeError) { }
         Console.WriteLine("OK contribution formats and validation"); break;
     case "serve":
+    case "test-api":
+        var testing = args[0] == "test-api";
         var host = WebApplication.CreateBuilder(Array.Empty<string>());
-        host.WebHost.UseUrls("http://127.0.0.1:5192");
+        int port = args.Length == 2 ? int.Parse(args[1]) : 5192;
+        if (port < 1 || port > 65535) throw new ArgumentOutOfRangeException(nameof(port));
+        if (testing) host.Logging.ClearProviders();
+        host.WebHost.UseUrls($"http://127.0.0.1:{(testing ? 0 : port)}");
+        host.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = Translation.BodyLimit);
         var app = host.Build();
         app.MapGet("/catalog.json", () => Results.Text(catalog, "application/json"));
         app.MapGet("/models/{id}.json", (string id) => files.TryGetValue(id, out var body) ? Results.Text(body, "application/json") : Results.NotFound());
         app.MapGet("/model.schema.json", () => Results.Text(File.ReadAllText("model.schema.json"), "application/json"));
         app.MapGet("/openapi.json", () => Results.Text(File.ReadAllText("openapi.json"), "application/json"));
-        app.Run(); break;
+        Translation.Map(app);
+        if (testing)
+        {
+            await app.StartAsync();
+            try { await ContractTests.Run(app.Urls.Single()); }
+            finally { await app.StopAsync(); await app.DisposeAsync(); }
+        }
+        else app.Run();
+        break;
     default:
-        Console.Error.WriteLine("Earth list | get ID | build [ID] | region LAT LON KM | validate FILE | test | serve");
+        Console.Error.WriteLine("Earth list | get ID | build [ID] | region LAT LON KM | validate FILE | translate FILE OUTPUT.glb|OUTPUT.obj | test | test-api | serve [PORT]");
         Environment.ExitCode = 2; break;
 }
