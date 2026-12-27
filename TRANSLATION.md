@@ -1,4 +1,4 @@
-# Earth model translation v1.2
+# Earth model translation v1.3
 
 [한국어](TRANSLATION.ko.md) · [OpenAPI 3.1](translate.openapi.json) · [Input schema](model.schema.json) · [Building](examples/building.json) · [Road](examples/road.json)
 
@@ -58,6 +58,12 @@ For a file-based workflow, the same checks are available without HTTP. The trans
 dotnet out/Earth.dll validate examples/road.json
 dotnet out/Earth.dll translate examples/road.json road.glb
 ```
+
+## Native global relief
+
+Submit the [tile example](examples/world-tile.json) to validation or translation. For `planet` use either `segments` for an overview or `tile` for native detail. Tile coordinates are [column, row] from the northwest corner at 180°W, 90°N. Each area spans 15 degrees. Columns 0–23 increase eastward and rows 0–11 southward. The command `dotnet out/Earth.dll world-tile 19 4` builds the patch containing Chongqing.
+
+All 233,280,000 NOAA one-arc-minute samples are represented across the 288 tiles. North–south spacing is about 1.85 km. East–west spacing depends on latitude. ECEF export uses the global axis convention, including shared edge vertices. Local architecture needs separate evidence.
 
 ## Full detail and lightweight previews
 

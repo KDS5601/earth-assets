@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Earth model translation API",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "description": "A consumer-run, stateless C# interpreter for Earth model code. Author the recipe with your own AI. This service does not receive photographs, execute generated scripts or publish to Git. Use keyed refinement for observed building parts. Full detail is the default. Up to 128 MiB per source model. Generate a separate flat PNG for web exploration. Rejects image and multipart bodies and checks text fields for embedded binary data."
   },
   "servers": [
@@ -574,7 +574,7 @@
   "components": {
     "schemas": {
       "Model": {
-        "title": "Earth model code v1.2",
+        "title": "Earth model code v1.3",
         "type": "object",
         "additionalProperties": false,
         "required": [
@@ -981,6 +981,24 @@
               ]
             },
             "description": "Source geometry. Up to four million total vertices and four million triangles per building, including generated shapes."
+          },
+          "tile": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 23
+              },
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 11
+              }
+            ],
+            "description": "Full-resolution ETOPO area [column,row], 15 degrees per tile from the northwest, WGS84 ECEF. Omit segments."
           }
         },
         "oneOf": [
@@ -1003,7 +1021,14 @@
                 "sourceUrl",
                 "license",
                 "title_en",
-                "segments"
+                "segments",
+                "tile"
+              ]
+            },
+            "not": {
+              "required": [
+                "segments",
+                "tile"
               ]
             }
           },
@@ -1555,6 +1580,24 @@
                   "license": "Test geometry only",
                   "source": "Synthetic, no real address",
                   "sourceUrl": "https://github.com/KDS5601/earth-assets/tree/main/examples"
+                }
+              },
+              "native": {
+                "summary": "Native ETOPO patch containing Chongqing",
+                "value": {
+                  "version": 2,
+                  "id": "earth-wgs84",
+                  "kind": "planet",
+                  "title": "지구 전체",
+                  "title_en": "Earth",
+                  "unit": "m",
+                  "source": "NOAA NCEI ETOPO 2022 (Ice Surface, 60 arc seconds)",
+                  "sourceUrl": "https://doi.org/10.25921/fd45-gt74",
+                  "license": "NOAA ETOPO 2022, free use and redistribution. Not for legal use.",
+                  "tile": [
+                    19,
+                    4
+                  ]
                 }
               }
             }

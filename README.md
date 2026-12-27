@@ -10,7 +10,7 @@ Open the [catalog](https://raw.githubusercontent.com/KDS5601/earth-assets/main/c
 
 | Model | Source | Extent |
 |---|---|---|
-| Earth | [earth-wgs84](models/earth-wgs84.json) | 2,330,642 vertices, WGS84, glTF X/Y/Z = ECEF X/Z/−Y |
+| Earth | [earth-wgs84](models/earth-wgs84.json) | 2,330,642 overview vertices, [288 native patches](examples/world-tile.json) covering 233,280,000 samples, WGS84, glTF X/Y/Z = ECEF X/Z/−Y |
 | Seoul | [seoul-terrain](models/seoul-terrain.json) | 100 × 100 km |
 | Hallasan | [halla-terrain](models/halla-terrain.json) | 50 × 50 km |
 | Chongqing Shibati | [Lantern court](models/cn-cq-shibati-lantern-court.json) | Approximate 45 × 45 m exterior, [authoring source](authoring/shibati/README.md) |
@@ -32,6 +32,7 @@ dotnet build src/Earth.csproj -c Release -o out
 dotnet out/Earth.dll test
 dotnet out/Earth.dll get halla-terrain
 dotnet out/Earth.dll build halla-terrain
+dotnet out/Earth.dll world-tile 19 4
 dotnet out/Earth.dll region 37.49227 127.00524 50
 ```
 

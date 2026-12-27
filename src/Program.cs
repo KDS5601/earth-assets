@@ -1,5 +1,11 @@
 using System.Text.Json;
 
+if (args is ["import-world", var tiff])
+{
+    WorldGrid.Import(tiff);
+    return;
+}
+
 string catalog = File.ReadAllText("catalog.json");
 using var catalogDocument = JsonDocument.Parse(catalog, Translation.DocumentOptions);
 var directory = catalogDocument.RootElement.GetProperty("items");
@@ -36,6 +42,10 @@ void Build(Recipe model)
 
 switch (args.FirstOrDefault() ?? "list")
 {
+    case "world-tile" when args.Length == 3:
+        int col = int.Parse(args[1]), row = int.Parse(args[2]);
+        Build(models["earth-wgs84"] with { Id = $"earth-wgs84-{col}-{row}", Segments = 0, Tile = [col,row] });
+        break;
     case "list": Console.Write(catalog); break;
     case "get" when args.Length == 2: Console.Write(files[args[1]]); break;
     case "build":
@@ -153,6 +163,6 @@ switch (args.FirstOrDefault() ?? "list")
         else app.Run();
         break;
     default:
-        Console.Error.WriteLine("Earth list | get ID | build [ID] | region LAT LON KM | validate FILE | preview FILE OUTPUT.png|- | translate FILE OUTPUT.glb|OUTPUT.obj | refine [MODEL] REQUEST OUTPUT.json | check-pr BASE_SHA | test | test-api | serve [PORT] [--large]");
+        Console.Error.WriteLine("Earth list | get ID | build [ID] | region LAT LON KM | world-tile COL ROW | import-world FILE | validate FILE | preview FILE OUTPUT.png|- | translate FILE OUTPUT.glb|OUTPUT.obj | refine [MODEL] REQUEST OUTPUT.json | check-pr BASE_SHA | test | test-api | serve [PORT] [--large]");
         Environment.ExitCode = 2; break;
 }

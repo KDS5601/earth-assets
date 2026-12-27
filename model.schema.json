@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/model.schema.json",
-  "title": "Earth model code v1.2",
+  "title": "Earth model code v1.3",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -408,6 +408,24 @@
         ]
       },
       "description": "Source geometry. Up to four million total vertices and four million triangles per building, including generated shapes."
+    },
+    "tile": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "prefixItems": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 23
+        },
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 11
+        }
+      ],
+      "description": "Full-resolution ETOPO area [column,row], 15 degrees per tile from the northwest, WGS84 ECEF. Omit segments."
     }
   },
   "oneOf": [
@@ -430,7 +448,14 @@
           "sourceUrl",
           "license",
           "title_en",
-          "segments"
+          "segments",
+          "tile"
+        ]
+      },
+      "not": {
+        "required": [
+          "segments",
+          "tile"
         ]
       }
     },

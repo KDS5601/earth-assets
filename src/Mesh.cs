@@ -60,6 +60,7 @@ sealed partial class Mesh
 
     void Surface(Recipe r)
     {
+        if (r.Tile is [int col, int row]) { GlobeTile(col,row); return; }
         bool global = r.Kind == "planet";
         var spacing = r.Lat is >= 29 and <= 43 && r.Lon is >= 121 and <= 135 ? 1.6 : 10;
         int n = global ? r.Segments : Math.Clamp((int)Math.Ceiling(r.Km!.Value / spacing / 2) * 2, 24, 320);

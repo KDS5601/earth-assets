@@ -8,7 +8,7 @@
 
 GPT는 GitHub 연결을 통해 `KDS5601/earth-assets`의 [목록](https://raw.githubusercontent.com/KDS5601/earth-assets/main/catalog.json)을 읽고 필요한 항목의 `path`를 조회할 수 있습니다. GitHub 연결 없이도 [OpenAPI 명세](https://raw.githubusercontent.com/KDS5601/earth-assets/main/openapi.json)의 공개 읽기 주소를 사용할 수 있습니다. 코드 실행이 가능한 환경에서는 같은 커밋의 생성기와 자료를 함께 사용합니다.
 
-- [지구 전체](models/earth-wgs84.json) · 정점 2,330,642개
+- [지구 전체](models/earth-wgs84.json) · 전체 개관 정점 2,330,642개와 [상세 지형 288개 구역](examples/world-tile.json) · 전 지구 고도 표본 233,280,000개
 - [서울 주변](models/seoul-terrain.json) · 100 × 100 km
 - [한라산 주변](models/halla-terrain.json) · 50 × 50 km
 - [충칭 스바티 등롱 광장](models/cn-cq-shibati-lantern-court.json) · 약 45 × 45m 외관 시안 · [작도 코드](authoring/shibati/README.md)
@@ -30,6 +30,7 @@ dotnet build src/Earth.csproj -c Release -o out
 dotnet out/Earth.dll test
 dotnet out/Earth.dll get halla-terrain
 dotnet out/Earth.dll build halla-terrain
+dotnet out/Earth.dll world-tile 19 4
 dotnet out/Earth.dll region 37.49227 127.00524 50
 ```
 

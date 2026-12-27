@@ -210,6 +210,12 @@ static class ContractTests
         globe.AsObject().Remove("segments");
         using (var earth = await Post(validate,globe.ToJsonString()))
             Expect((int)Json(await earth.Content.ReadAsStringAsync())["vertices"]! == 2330642,"Planet should use all longitude samples by default");
+        await Reject(Set(globe.ToJsonString(),"tile",Json("[24,0]")),422,"invalid_recipe","/tile");
+        await Reject(Set(globe.ToJsonString(),"tile",Json("[0,-1]")),422,"invalid_recipe","/tile");
+        var native = Set(globe.ToJsonString(),"tile",Json("[19,4]"));
+        await Reject(Set(native,"segments",2160),422,"invalid_recipe","/segments");
+        using(var tile = await Post(validate,native))
+            Expect((int)Json(await tile.Content.ReadAsStringAsync())["vertices"]! == 901*901,"Native resolution terrain");
         Console.WriteLine("OK full resolution, 8K surfaces, analytic geometry and isolated PNG previews");
 
         // Synthetic signatures only. No photo fixture is stored or transmitted.

@@ -137,7 +137,7 @@ sealed partial class Mesh
             scene = 0,
             scenes = new[] { new { nodes = new[] { 0 } } },
             nodes = new[]{new {name=r.Id,mesh=0,extras=new {
-                id=r.Id,version=r.Version,unit="m",kind=r.Kind,lat=r.Lat,lon=r.Lon,km=r.Km,
+                id=r.Id,version=r.Version,unit="m",kind=r.Kind,lat=r.Lat,lon=r.Lon,km=r.Km,tile=r.Tile,
                 axes=r.Kind=="planet"?"ECEF X,Z,-Y":"east,up,south",source=r.Source,sourceUrl=r.SourceUrl,license=r.License}}},
             meshes = new[] { new { primitives } }, materials,
             images = images.Count > 0 ? images : null, textures = textures.Count > 0 ? textures : null,

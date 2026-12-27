@@ -15,7 +15,7 @@ record Part(double[] Center, double[]? Size = null, double Yaw = 0, string? Key 
     double[][]? Ellipsoids = null, string? Finish = null);
 record Recipe(string Id, string Kind, int Version, string Title, string Unit, string Source,
     string SourceUrl, string License, double? Lat = null, double? Lon = null, int Segments = 0,
-    double? Km = null, string? Scope = null, Part[]? Parts = null, double[][]? Points = null, double? Width = null, string? Title_en = null)
+    double? Km = null, string? Scope = null, Part[]? Parts = null, double[][]? Points = null, double? Width = null, string? Title_en = null, int[]? Tile = null)
 {
     internal static readonly JsonSerializerOptions Options = new()
     {
@@ -59,14 +59,14 @@ record Recipe(string Id, string Kind, int Version, string Title, string Unit, st
             throw new RecipeError("invalid_kind", "/kind", "Expected a model kind.");
         string[] shape = kind.GetString() switch
         {
-            "planet" => ["segments"],
+            "planet" => ["segments", "tile"],
             "terrain" => ["lat", "lon", "km"],
             "building" => ["lat", "lon", "scope", "parts"],
             "road" => ["lat", "lon", "width", "points"],
             _ => throw new RecipeError("invalid_kind", "/kind", "Choose planet, terrain, building or road.")
         };
         foreach (string key in shape)
-            if (key != "segments" && !doc.TryGetProperty(key, out _))
+            if (key is not ("segments" or "tile") && !doc.TryGetProperty(key, out _))
                 throw new RecipeError("required", "/" + key, "Missing field for this kind.");
         foreach (var p in doc.EnumerateObject())
         {
@@ -96,7 +96,12 @@ record Recipe(string Id, string Kind, int Version, string Title, string Unit, st
             string pointer = Regex.Replace(e.Path ?? "$", @"\[(\d+)\]", "/$1").TrimStart('$').Replace('.', '/');
             throw new RecipeError("invalid_recipe", pointer, "Check the field names, required fields and JSON value types.");
         }
-        if (model.Kind == "planet" && !doc.TryGetProperty("segments", out _)) model = model with { Segments = 2160 };
+        if (model.Kind == "planet")
+        {
+            if (model.Tile != null && doc.TryGetProperty("segments", out _))
+                throw new RecipeError("invalid_recipe", "/segments", "Supply tile or segments, not both.");
+            if (model.Tile == null && !doc.TryGetProperty("segments", out _)) model = model with { Segments = 2160 };
+        }
         model.Check();
         return model;
     }
@@ -148,7 +153,8 @@ record Recipe(string Id, string Kind, int Version, string Title, string Unit, st
         switch (Kind)
         {
             case "planet":
-                Require(Segments is 360 or 1080 or 2160, "/segments", "Use 360, 1080 or 2160 segments.");
+                if (Tile != null) Require(Tile is [>= 0 and < 24, >= 0 and < 12] && Segments == 0, "/tile", "Use an integer [column, row] in the 24 by 12 world grid.");
+                else Require(Segments is 360 or 1080 or 2160, "/segments", "Use 360, 1080 or 2160 segments.");
                 break;
             case "terrain":
                 Require(Km is > 0 and <= 1000, "/km", "Square side length must be in (0, 1000] kilometres.");
