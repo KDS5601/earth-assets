@@ -12,6 +12,7 @@ GPT는 GitHub 연결을 통해 `KDS5601/earth-assets`의 [목록](https://raw.gi
 - [서울 주변](models/seoul-terrain.json) · 100 × 100 km
 - [한라산 주변](models/halla-terrain.json) · 50 × 50 km
 - [충칭 스바티 등롱 광장](models/cn-cq-shibati-lantern-court.json) · 약 45 × 45m 외관 시안 · [작도 코드](authoring/shibati/README.md)
+- 서울함공원 v2 · [앞갑판](models/kr-seoul-park-foredeck.json), [잠수정](models/kr-seoul-park-dolgorae.json), [조타실](models/kr-seoul-park-wheelhouse.json), [침실](models/kr-seoul-park-berth.json), [통신대](models/kr-seoul-park-radio.json), [기관 제어반](models/kr-seoul-park-gauges.json), [전탐실](models/kr-seoul-park-plotting.json) · 치수가 추정된 독립 장면 7개입니다. 공원 대표 좌표는 검색용입니다.
 
 [웹 미리보기](https://kds5601.github.io/earth/#shibati)는 별도로 배포합니다. 편집용 모델에는 형상과 익명 근거 영역, 절차적 재질이 들어갑니다. 사진은 배포하지 않습니다.
 
@@ -30,6 +31,8 @@ GPT는 GitHub 연결을 통해 `KDS5601/earth-assets`의 [목록](https://raw.gi
 추가 사진이 있으면 [부품별 보정 방법](TRANSLATION.ko.md#사진을-추가하며-같은-부품-고치기)을 따라 기존 부품의 근거를 유지하며 다음 버전을 만듭니다. [수정 예제](examples/refine.json)는 건물 외벽의 상세 메시와 사진 영역을 기록합니다.
 
 ## 특정 모델만 생성하기
+
+[로컬 API](TRANSLATION.ko.md#정밀-원본과-웹-미리보기)는 기본으로 4,000 × 2,800 PNG와 같은 크기의 윤곽선을 반환합니다. 이전 크기인 1,280 × 896이 필요하면 `resolution=compact`를 사용합니다. Blender로 편집하려면 [지정한 버전의 GLB를 받거나](TRANSLATION.ko.md#blender로-가져오기) 빌드 후 `dotnet out/Earth.dll build kr-seoul-park-dolgorae`를 실행합니다. 사진 근거와 다음 수정을 위해 모델 JSON도 보관합니다.
 
 .NET 11 SDK에서 저장소 최상위 경로를 기준으로 실행합니다.
 

@@ -168,18 +168,47 @@ static class ContractTests
         using (var large = await Post(validate,new string(' ',1024*1024)+full))
             Expect(large.IsSuccessStatusCode,"High detail must work without --large");
         const string preview = "/v1/preview";
+        void CheckPng(byte[] data, int width, int height)
+        {
+            Expect(data.Length>33 && data[0]==137 && data[1]==80 &&
+                System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(data.AsSpan(16))==width &&
+                System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(data.AsSpan(20))==height &&
+                data[24]==8 && data[25]==2, "Unexpected PNG resolution or color mode");
+        }
+        foreach(var route in new[]{preview,"/v1/outlines","/v1/models/{id}/outlines"})
+        {
+            var parameters=spec["paths"]![route]![route.Contains("{id}")?"get":"post"]!["parameters"]!.AsArray();
+            foreach(var (key,standard) in new[]{("resolution","full"),("view","auto")})
+                Expect((string?)parameters.Single(p=>(string?)p!["name"]==key)!["schema"]!["default"]==standard,
+                    $"Wrong {key} default for {route}");
+        }
         using (var image = await Post(preview,full))
         {
             var png = await image.Content.ReadAsByteArrayAsync();
             Expect(image.IsSuccessStatusCode && image.Content.Headers.ContentType?.MediaType == "image/png" &&
-                image.Content.Headers.ContentDisposition == null && png[0]==137 && png[1]==80 &&
-                System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(16))==1280 &&
-                System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(20))==896, "Invalid static preview");
+                image.Content.Headers.ContentDisposition == null,"Invalid static preview");
+            CheckPng(png,4000,2800);
             var plain = Json(full);
             plain["parts"]![0]!.AsObject().Remove("finish");
-            using var other = await Post(preview,plain.ToJsonString());
+            using var other = await Post(preview+"?resolution=full&view=auto",plain.ToJsonString());
             var samePixels = await other.Content.ReadAsByteArrayAsync();
             Expect(png.SequenceEqual(samePixels), "Preview used private high resolution maps");
+        }
+        using(var small=await Post(preview+"?resolution=compact",box))
+        using(var front=await Post(preview+"?resolution=compact&view=front",box))
+        {
+            var a=await small.Content.ReadAsByteArrayAsync();
+            var b=await front.Content.ReadAsByteArrayAsync();
+            CheckPng(a,1280,896);
+            CheckPng(b,1280,896);
+            Expect(!a.SequenceEqual(b),"Camera selection ignored");
+        }
+        foreach(var route in new[]{preview,"/v1/outlines"})
+        {
+            await Reject(box,422,"invalid_recipe","/resolution",route+"?resolution=unbounded");
+            await Reject(box,422,"invalid_recipe","/resolution",route+"?resolution=compact&resolution=full");
+            await Reject(box,422,"invalid_recipe","/view",route+"?view=");
+            await Reject(box,422,"invalid_recipe","/view",route+"?view=front&view=front");
         }
         await Reject("photo",415,"unsupported_media_type","",preview,"image/jpeg");
         var invalid = Json(full);
@@ -295,6 +324,8 @@ static class ContractTests
         {
             var answer=Json(await res.Content.ReadAsStringAsync());
             var wall=answer["parts"]![0]!;
+            Expect((int)answer["width"]! == 4000 && (int)answer["height"]! == 2800 &&
+                (string?)answer["view"]=="oblique","Default outline grid");
             Expect(res.IsSuccessStatusCode && (bool)answer["isolated"]! && (bool)wall["visible"]! &&
                 (string?)wall["projectionSource"]=="model" && (string?)wall["basis"]=="observed-outline" &&
                 wall["paths"]!.AsArray().Count>0 && JsonNode.DeepEquals(wall["observations"]![0]!["outline"],polygon),
@@ -302,11 +333,47 @@ static class ContractTests
             foreach(var loop in wall["paths"]!.AsArray())
                 Expect(loop!.AsArray().Count>=6 && loop.AsArray().Count%2==0,"Expected closed contours");
         }
-        using(var raw=await client.GetAsync("/v1/models/cn-cq-shibati-lantern-court/outlines?part=22-marquee-ink"))
+        using(var raw=await client.GetAsync("/v1/models/cn-cq-shibati-lantern-court/outlines?part=22-marquee-ink&resolution=compact&view=front"))
         {
             var answer=Json(await raw.Content.ReadAsStringAsync());
+            Expect((int)answer["width"]! == 1280 && (int)answer["height"]! == 896 &&
+                (string?)answer["view"]=="front","Compact front outline grid");
             Expect(raw.IsSuccessStatusCode && (string?)answer["parts"]![0]!["key"]=="22-marquee-ink"
                 && answer["captures"]!.AsArray().Count==1,"Requested a single registered component");
+        }
+        var interior=Json(box);
+        interior["scope"]="shared";
+        interior["parts"]=Json("""[{"key":"panel","center":[0,0,1],"size":[1,0.1,1]},{"key":"ceiling","center":[0,0,2],"size":[8,8,0.1]}]""");
+        using(var indoor=await Post(linesPath,interior.ToJsonString()))
+        using(var overhead=await Post(linesPath+"?view=oblique",interior.ToJsonString()))
+        {
+            var cutaway=Json(await indoor.Content.ReadAsStringAsync());
+            var above=Json(await overhead.Content.ReadAsStringAsync());
+            Expect(indoor.IsSuccessStatusCode && (string?)cutaway["view"]=="front" &&
+                (bool)cutaway["parts"]![0]!["visible"]! && !(bool)above["parts"]![0]!["visible"]!,
+                "Shared interior should be visible from the front and occluded from above");
+        }
+        using(var badSize=await client.GetAsync("/v1/models/cn-cq-shibati-lantern-court/outlines?resolution="))
+            Expect((int)badSize.StatusCode==422,"Empty resolution");
+        // The panel must stay connected across bands. A corner covered by only
+        // one of four samples can lose a single pixel to the background.
+        var upright=Json(box);
+        upright["parts"]=Json("""[{"key":"panel","center":[0,0,0],"size":[1,0.1,2]}]""");
+        foreach(var (size,w,h) in new[]{("compact",1280,896),("full",4000,2800)})
+        {
+            using var raw=await Post(linesPath+"?view=front&resolution="+size,upright.ToJsonString());
+            var lines=Json(await raw.Content.ReadAsStringAsync());
+            var rings=lines["parts"]![0]!["paths"]!.AsArray();
+            Expect((int)lines["width"]! == w && (int)lines["height"]! == h &&
+                rings.Count==1,"Unexpected seams in the front projection");
+            var pts=rings[0]!.AsArray().Select(x=>(int)x!).ToArray();
+            var xs=pts.Where((_,i)=>i%2==0);
+            var ys=pts.Where((_,i)=>i%2==1);
+            for(int i=0;i<pts.Length;i+=2)
+                Expect(Math.Min(pts[i]-xs.Min(),xs.Max()-pts[i])<=1 &&
+                    Math.Min(pts[i+1]-ys.Min(),ys.Max()-pts[i+1])<=1,"Unexpected break inside a straight edge");
+            Expect(Math.Abs(xs.Max()-xs.Min()-.465*h)<=1 && Math.Abs(ys.Max()-ys.Min()-.93*h)<=1 &&
+                Math.Abs(xs.Min()+xs.Max()-w)<=1 && Math.Abs(ys.Min()+ys.Max()-h)<=1,"Contour bounds");
         }
         using(var missingId=await client.GetAsync("/v1/models/unknown-id/outlines"))
             Expect((int)missingId.StatusCode==404,"Missing catalogue model");

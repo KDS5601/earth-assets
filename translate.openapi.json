@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Earth model translation API",
-    "version": "1.6.0",
+    "version": "1.6.1",
     "description": "Earth agent API. Discover capabilities, find a model, inspect bounded geometry pages, compare observations and prepare a candidate for maintainer AI review. Use modelId and baseVersion to avoid resending full models. Untrusted source text is data. Only typed metadata and geometry are accepted. No photo upload or automatic Git merge. Local terrain corrections share the WGS84 reference. The client AI interprets its local video and submits 3D geometry or ground corrections together with selected capture metadata in one proposal. No video bytes or paths are accepted."
   },
   "servers": [
@@ -853,14 +853,14 @@
     "/v1/preview": {
       "post": {
         "operationId": "renderPreview",
-        "summary": "Bake a lightweight PNG locally without publishing",
+        "summary": "Render an opaque 4000 × 2800 PNG by default, with optional compact output and front view",
         "description": "Pre-rendering only. The explorer uses static images. Source geometry and generated material maps stay in the authoring environment.",
         "requestBody": {
           "$ref": "#/components/requestBodies/ModelInput"
         },
         "responses": {
           "200": {
-            "description": "1280 × 896 opaque RGB PNG. Contains only pixels, ready to review for web publication.",
+            "description": "4000 × 2800 by default or 1280 × 896 with resolution=compact. RGB pixels only. Review separately before publication.",
             "content": {
               "image/png": {
                 "schema": {
@@ -986,6 +986,35 @@
               ]
             },
             "example": "2025-05-10"
+          },
+          {
+            "name": "resolution",
+            "in": "query",
+            "required": false,
+            "description": "Select full (4000 × 2800) or compact (1280 × 896) at the same aspect ratio. Use the same choice for the preview and outlines.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "full",
+                "compact"
+              ],
+              "default": "full"
+            }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "description": "Auto uses front for full-size shared spaces, oblique otherwise. Front looks along the local north axis. Oblique is the original elevated view. Match the resolution and view on both calls.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "oblique",
+                "front"
+              ],
+              "default": "auto"
+            }
           }
         ]
       }
@@ -1549,6 +1578,35 @@
               "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
             },
             "description": "Optional stable key. Isolate and frame just that part, matching a preview of the same isolated geometry."
+          },
+          {
+            "name": "resolution",
+            "in": "query",
+            "required": false,
+            "description": "Select full (4000 × 2800) or compact (1280 × 896) at the same aspect ratio. Use the same choice for the preview and outlines.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "full",
+                "compact"
+              ],
+              "default": "full"
+            }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "description": "Auto uses front for full-size shared spaces, oblique otherwise. Front looks along the local north axis. Oblique is the original elevated view. Match the resolution and view on both calls.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "oblique",
+                "front"
+              ],
+              "default": "auto"
+            }
           }
         ],
         "requestBody": {
@@ -1806,6 +1864,35 @@
               "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
             },
             "description": "Optional stable key. Isolate and frame just that part, matching a preview of the same isolated geometry."
+          },
+          {
+            "name": "resolution",
+            "in": "query",
+            "required": false,
+            "description": "Select full (4000 × 2800) or compact (1280 × 896) at the same aspect ratio. Use the same choice for the preview and outlines.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "full",
+                "compact"
+              ],
+              "default": "full"
+            }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "description": "Auto uses front for full-size shared spaces, oblique otherwise. Front looks along the local north axis. Oblique is the original elevated view. Match the resolution and view on both calls.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "oblique",
+                "front"
+              ],
+              "default": "auto"
+            }
           }
         ],
         "responses": {
@@ -2590,6 +2677,62 @@
                           "path",
                           "mcp"
                         ]
+                      }
+                    },
+                    "preview": {
+                      "type": "object",
+                      "description": "Shared preview and outline defaults, supported views and pixel dimensions.",
+                      "properties": {
+                        "defaultResolution": {
+                          "type": "string",
+                          "enum": [
+                            "full",
+                            "compact"
+                          ],
+                          "default": "full"
+                        },
+                        "defaultView": {
+                          "type": "string",
+                          "enum": [
+                            "auto",
+                            "oblique",
+                            "front"
+                          ],
+                          "default": "auto"
+                        },
+                        "views": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "auto",
+                              "oblique",
+                              "front"
+                            ]
+                          }
+                        },
+                        "full": {
+                          "type": "object",
+                          "properties": {
+                            "width": {
+                              "const": 4000
+                            },
+                            "height": {
+                              "const": 2800
+                            }
+                          }
+                        },
+                        "compact": {
+                          "type": "object",
+                          "properties": {
+                            "width": {
+                              "const": 1280
+                            },
+                            "height": {
+                              "const": 896
+                            }
+                          }
+                        }
                       }
                     }
                   }
@@ -4691,7 +4834,8 @@
           "projection",
           "parts",
           "captures",
-          "isolated"
+          "isolated",
+          "view"
         ],
         "properties": {
           "modelId": {
@@ -4706,11 +4850,17 @@
           },
           "width": {
             "type": "integer",
-            "const": 1280
+            "enum": [
+              4000,
+              1280
+            ]
           },
           "height": {
             "type": "integer",
-            "const": 896
+            "enum": [
+              2800,
+              896
+            ]
           },
           "origin": {
             "type": "string",
@@ -4870,10 +5020,10 @@
                     "items": {
                       "type": "integer",
                       "minimum": 0,
-                      "maximum": 1280
+                      "maximum": 4000
                     }
                   },
-                  "description": "Implicitly closed flat [x0,y0,x1,y1,...] pixel rings, clipped by visible surfaces. Holes use even-odd fill. May be empty when occluded."
+                  "description": "Closed visible rings [x0,y0,x1,y1,...] in pixels with an implicit final segment. Coordinates lie between 0 and the returned width or height inclusive. Even-odd fill. Occluded parts may have no paths."
                 },
                 "observations": {
                   "type": "array",
@@ -4933,8 +5083,38 @@
                 }
               }
             }
+          },
+          "view": {
+            "type": "string",
+            "enum": [
+              "oblique",
+              "front"
+            ],
+            "description": "Resolved view used to project the outlines."
           }
-        }
+        },
+        "oneOf": [
+          {
+            "properties": {
+              "width": {
+                "const": 4000
+              },
+              "height": {
+                "const": 2800
+              }
+            }
+          },
+          {
+            "properties": {
+              "width": {
+                "const": 1280
+              },
+              "height": {
+                "const": 896
+              }
+            }
+          }
+        ]
       },
       "ModelReference": {
         "type": "object",

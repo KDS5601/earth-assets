@@ -127,7 +127,7 @@ sealed class AgentMcp
             return Encode(JsonSerializer.SerializeToUtf8Bytes(section),"application/json");
         }
         var query=new List<string>();
-        foreach(var field in new[]{"at","part","format"})
+        foreach(var field in new[]{"at","part","format","resolution","view"})
             if(args.TryGetProperty("body",out _)&&args.TryGetProperty(field,out _))
                 query.Add(field+"="+Uri.EscapeDataString(String(field)));
         var body=args.TryGetProperty("body",out var obj)?obj:args;

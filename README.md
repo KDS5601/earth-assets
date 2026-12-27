@@ -14,6 +14,7 @@ Open the [catalog](https://raw.githubusercontent.com/KDS5601/earth-assets/main/c
 | Seoul | [seoul-terrain](models/seoul-terrain.json) | 100 × 100 km |
 | Hallasan | [halla-terrain](models/halla-terrain.json) | 50 × 50 km |
 | Chongqing Shibati | [Lantern court](models/cn-cq-shibati-lantern-court.json) | Approximate 45 × 45 m exterior, [authoring source](authoring/shibati/README.md) |
+| Seoul Battleship Park | [Foredeck](models/kr-seoul-park-foredeck.json), [submarine](models/kr-seoul-park-dolgorae.json), [wheelhouse](models/kr-seoul-park-wheelhouse.json), [berth](models/kr-seoul-park-berth.json), [radio](models/kr-seoul-park-radio.json), [gauges](models/kr-seoul-park-gauges.json), [plotting](models/kr-seoul-park-plotting.json) | Seven independent v2 studies with estimated dimensions. The common park point is for discovery only. |
 
 The [static Shibati preview](https://kds5601.github.io/earth/#shibati) is published separately. The editable model contains local geometry, anonymous references and procedural finishes. No photographs are distributed.
 
@@ -32,6 +33,8 @@ An AI can interpret an authorized photo and write a recipe that a separate tool 
 [Refine a photographed feature](TRANSLATION.md#refine-a-photographed-feature) with stable part keys, detailed surfaces and evidence regions. See the [incremental update example](examples/refine.json).
 
 ## Build locally
+
+The [local API](TRANSLATION.md#full-detail-and-lightweight-previews) defaults to a 4000 × 2800 PNG and matching outlines. Choose `resolution=compact` for the original 1280 × 896 grid. To edit in Blender, download the [versioned GLB](TRANSLATION.md#download-for-blender) or run `dotnet out/Earth.dll build kr-seoul-park-dolgorae` after compiling. Keep the source JSON for evidence and future revisions.
 
 Use the .NET 11 SDK and run from the repository root. No map provider or token is needed.
 
