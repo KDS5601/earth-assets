@@ -1,7 +1,8 @@
 using System.Text.Json;
 
 string catalog = File.ReadAllText("catalog.json");
-var directory = JsonDocument.Parse(catalog).RootElement.GetProperty("items");
+using var catalogDocument = JsonDocument.Parse(catalog, Translation.DocumentOptions);
+var directory = catalogDocument.RootElement.GetProperty("items");
 var files = new Dictionary<string, string>(StringComparer.Ordinal);
 var models = new Dictionary<string, Recipe>(StringComparer.Ordinal);
 Recipe Parse(string text)
@@ -70,7 +71,11 @@ switch (args.FirstOrDefault() ?? "list")
             Environment.ExitCode = 1;
         }
         break;
+    case "check-pr" when args.Length == 2:
+        ContributionCheck.Run(args[1], catalog, files, models);
+        break;
     case "test":
+        ContributionCheck.SelfTest();
         void Check(bool condition, string reason) { if (!condition) throw new Exception(reason); }
         foreach (var r in models.Values)
         {
@@ -120,6 +125,6 @@ switch (args.FirstOrDefault() ?? "list")
         else app.Run();
         break;
     default:
-        Console.Error.WriteLine("Earth list | get ID | build [ID] | region LAT LON KM | validate FILE | translate FILE OUTPUT.glb|OUTPUT.obj | test | test-api | serve [PORT]");
+        Console.Error.WriteLine("Earth list | get ID | build [ID] | region LAT LON KM | validate FILE | translate FILE OUTPUT.glb|OUTPUT.obj | check-pr BASE_SHA | test | test-api | serve [PORT]");
         Environment.ExitCode = 2; break;
 }

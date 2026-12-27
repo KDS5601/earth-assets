@@ -36,6 +36,8 @@ The last example builds a square 50 km across. Results go to `out/glb/v1/`. A cu
 
 Read [AGENTS.md](AGENTS.md) and the [schema](model.schema.json). Convert authorized evidence into dimensions and local coordinates. The [building](examples/building.json) and [road](examples/road.json) examples are synthetic fixtures only. They illustrate how to describe box volumes and a ribbon along a centerline. To test one, run `dotnet out/Earth.dll validate examples/road.json`. Automated photogrammetry is outside this version. Do not publish raw photos or home interiors.
 
+See [the review procedure](REVIEW.md) for the required checks and on-request maintainer AI review.
+
 ## Scale, accuracy and reuse
 
 All lengths are in metres. Regional models use a local WGS84 azimuthal equidistant projection. Input parts use [east, north, up], output GLBs use [east, up, south]. EGM2008 zero is approximated by the ellipsoid. Elevation includes the seafloor. These are coarse backgrounds, unsuitable for surveying or legal use.
