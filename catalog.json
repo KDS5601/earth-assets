@@ -54,11 +54,11 @@
       "path": "models/halla-terrain.json"
     },
     {
-      "version": 1,
+      "version": 2,
       "id": "kr-seoul-sinchon-myeongmul-23-32",
       "kind": "building",
-      "title": "신촌 명물길 23·27·32 상가 외장",
-      "title_en": "Sinchon shopfronts at 23, 27 and 32 Myeongmul-gil",
+      "title": "신촌 명물길 23·27·32 상가 외장과 준성빌딩 공용 현관",
+      "title_en": "Sinchon shopfronts and Junseong Building shared entrance",
       "unit": "m",
       "lat": 37.558173,
       "lon": 126.938047,
