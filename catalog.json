@@ -54,6 +54,18 @@
       "path": "models/halla-terrain.json"
     },
     {
+      "version": 1,
+      "id": "kr-seoul-sinchon-myeongmul-23-32",
+      "kind": "building",
+      "title": "신촌 명물길 23·27·32 상가 외장",
+      "title_en": "Sinchon shopfronts at 23, 27 and 32 Myeongmul-gil",
+      "unit": "m",
+      "lat": 37.558173,
+      "lon": 126.938047,
+      "recipe": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/models/kr-seoul-sinchon-myeongmul-23-32.json",
+      "path": "models/kr-seoul-sinchon-myeongmul-23-32.json"
+    },
+    {
       "version": 3,
       "id": "cn-cq-shibati-lantern-court",
       "kind": "building",
