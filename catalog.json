@@ -66,11 +66,11 @@
       "path": "models/cn-cq-shibati-lantern-court.json"
     },
     {
-      "version": 1,
+      "version": 2,
       "id": "kr-seoul-sinchon-myeongmul",
       "kind": "building",
-      "title": "신촌 명물길 · 형제갈비와 상가 외장",
-      "title_en": "Sinchon Myeongmul-gil · Hyeongje Galbi and shopfronts",
+      "title": "신촌 명물길 · 형제갈비와 주변 상가 외장",
+      "title_en": "Sinchon Myeongmul-gil · Hyeongje Galbi and surrounding shopfronts",
       "unit": "m",
       "lat": 37.557862,
       "lon": 126.937343,
