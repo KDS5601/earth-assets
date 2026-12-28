@@ -31,6 +31,7 @@ static class AgentApi
             guide="https://kds5601.github.io/earth/guide.html#contribute",
             overview="https://earth-contributions.vivaciousaccordion32.chatgpt.site/v1/overview",overviewTool="earth_overview",
             widePhoto="trace_on_device_then_simplify",overviewWrites=false,
+            cameraMetadata="transient",positionHint="nearby_candidates",storeCameraPosition=false,
             contract="https://earth-contributions.vivaciousaccordion32.chatgpt.site/openapi.json",
             terrain="https://earth-contributions.vivaciousaccordion32.chatgpt.site/v1/terrain",
             validate="https://earth-contributions.vivaciousaccordion32.chatgpt.site/v1/submissions?validateOnly=true",
