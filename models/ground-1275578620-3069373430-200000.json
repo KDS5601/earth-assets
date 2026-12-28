@@ -1,0 +1,158 @@
+{
+  "captures": [
+    {
+      "capturedOn": "2026-12-28",
+      "imageSize": [
+        768,
+        1024
+      ],
+      "timeSource": "estimated",
+      "view": "v6"
+    },
+    {
+      "capturedOn": "2026-12-28",
+      "imageSize": [
+        768,
+        1024
+      ],
+      "timeSource": "estimated",
+      "view": "v7"
+    },
+    {
+      "capturedOn": "2026-12-28",
+      "imageSize": [
+        768,
+        1024
+      ],
+      "timeSource": "estimated",
+      "view": "v8"
+    },
+    {
+      "capturedOn": "2026-12-28",
+      "imageSize": [
+        768,
+        1024
+      ],
+      "timeSource": "estimated",
+      "view": "v9"
+    }
+  ],
+  "corrections": [
+    {
+      "center": [
+        10.4,
+        -27.1
+      ],
+      "deltaM": 0,
+      "evidence": [
+        {
+          "imageSize": [
+            768,
+            1024
+          ],
+          "rect": [
+            0.06,
+            0.72,
+            0.42,
+            0.95
+          ],
+          "view": "v6"
+        },
+        {
+          "imageSize": [
+            768,
+            1024
+          ],
+          "rect": [
+            0.06,
+            0.72,
+            0.4,
+            0.95
+          ],
+          "view": "v7"
+        }
+      ],
+      "key": "myeongmul-junction-grade",
+      "method": "photo",
+      "radiusM": 12,
+      "slope": [
+        0.01,
+        0.01
+      ],
+      "uncertaintyM": 2.5
+    },
+    {
+      "center": [
+        -7,
+        -43
+      ],
+      "deltaM": 0,
+      "evidence": [
+        {
+          "imageSize": [
+            768,
+            1024
+          ],
+          "rect": [
+            0.05,
+            0.76,
+            0.95,
+            0.96
+          ],
+          "view": "v8"
+        }
+      ],
+      "key": "myeongmul-sw-grade",
+      "method": "photo",
+      "radiusM": 14,
+      "slope": [
+        0.015,
+        0.015
+      ],
+      "uncertaintyM": 2.5
+    },
+    {
+      "center": [
+        23,
+        -41.5
+      ],
+      "deltaM": 0,
+      "evidence": [
+        {
+          "imageSize": [
+            768,
+            1024
+          ],
+          "rect": [
+            0.1,
+            0.64,
+            0.72,
+            0.97
+          ],
+          "view": "v9"
+        }
+      ],
+      "key": "myeongmul-se-alley-grade",
+      "method": "photo",
+      "radiusM": 10,
+      "slope": [
+        0.01,
+        0.01
+      ],
+      "uncertaintyM": 2.5
+    }
+  ],
+  "grid": "etopo-60s",
+  "id": "ground-1275578620-3069373430-200000",
+  "kind": "terrain",
+  "km": 0.2,
+  "lat": 37.557862,
+  "license": "LicenseRef-Earth-No-Claude-Training-1.0. Contributor-authorized derived exterior geometry only. Photos excluded. Base ground: NOAA ETOPO 2022, free use and redistribution. Not for legal use.",
+  "lon": 126.937343,
+  "source": "NOAA ETOPO 2022 60초 간격 배경 지형(기준점 보간 표고 약 37.53 m EGM2008, 배경 경사 약 +1.46%)에 기여자 직접 촬영 야간 현장 사진 4장(v6~v9, 원본·EXIF 제외)에서 확인한 신촌 명물길·명물1길 교차로와 인접 보행자우선도로 구간의 연속 평탄·완경사 노면 관측을 결합한 추정 지형 패치. 절대 표고(EGM2008)는 별도 측량·DEM 근거가 없어 배경 지형 대비 deltaM=0, 수직 불확실성 ±2.5 m로 명시했으며 노면 경사 역시 사진 기반 추정치다. EXIF가 제거되어 촬영일은 v2 반영 시점 기준 추정일(2026-12-28)로 기록했다. 인물, 차량·번호판, 적치물, 실내 및 카메라 위치는 제외했다.",
+  "sourceUrl": "https://doi.org/10.25921/fd45-gt74",
+  "title": "신촌 명물길·명물1길 교차로 주변 지형",
+  "title_en": "Sinchon Myeongmul-gil intersection local terrain",
+  "unit": "m",
+  "version": 1
+}

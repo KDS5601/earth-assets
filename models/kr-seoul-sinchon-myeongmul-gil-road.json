@@ -1,0 +1,41 @@
+{
+  "id": "kr-seoul-sinchon-myeongmul-gil-road",
+  "kind": "road",
+  "lat": 37.557862,
+  "license": "LicenseRef-Earth-No-Claude-Training-1.0. Contributor-authorized derived exterior geometry only. Photos excluded.",
+  "lon": 126.937343,
+  "points": [
+    [
+      -28.59,
+      -63.35,
+      -1.331
+    ],
+    [
+      -10.75,
+      -46.86,
+      -0.842
+    ],
+    [
+      7.1,
+      -30.37,
+      -0.321
+    ],
+    [
+      10.39,
+      -27.06,
+      -0.247
+    ],
+    [
+      16.6,
+      -21.23,
+      -0.084
+    ]
+  ],
+  "source": "기여자 직접 촬영 현장 사진 3장(명물길 보행자우선도로 및 명물1길 교차로, 원본·EXIF·인물·차량 제외)과 공개 지도 중심선(© OpenStreetMap contributors, ODbL, ways 383258757, 371362710)을 대조해 작성한 신촌 명물길 구간 중심선. 기준점은 형제갈비 공개 장소 좌표(37.557862, 126.937343)이며 도로 폭 약 12.0 m(건물 전면 간격 약 20~22 m 중 양측 전면 보행 여유 제외)와 로컬 기준면 높이(0 m)는 추정치다. 통합 시 평면 중심선과 폭을 유지하고 높이는 신촌 공통 지형(NOAA ETOPO 2022 및 ground-1275578620-3069373430-200000 v1의 사진 경사 추정)을 따라 기준점 대비 상대값으로 배치했다. 측량값이 아니며 지형 관측점의 수직 불확실성은 ±2.5 m다. 지도 저작권 정보 https://www.openstreetmap.org/copyright",
+  "sourceUrl": "https://www.openstreetmap.org/way/383258757",
+  "title": "신촌 명물길 보행자우선도로·교차로 구간",
+  "title_en": "Sinchon Myeongmul-gil pedestrian priority street and junction",
+  "unit": "m",
+  "version": 1,
+  "width": 12
+}

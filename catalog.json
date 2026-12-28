@@ -78,7 +78,7 @@
       "path": "models/cn-cq-shibati-lantern-court.json"
     },
     {
-      "version": 2,
+      "version": 3,
       "id": "kr-seoul-sinchon-myeongmul",
       "kind": "building",
       "title": "신촌 명물길 · 형제갈비와 주변 상가 외장",
@@ -184,6 +184,60 @@
       "lon": 126.9366132,
       "recipe": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/models/kr-seoul-sinchon-uplex.json",
       "path": "models/kr-seoul-sinchon-uplex.json"
+    },
+    {
+      "version": 1,
+      "id": "ground-1275578620-3069373430-200000",
+      "kind": "terrain",
+      "title": "신촌 명물길·명물1길 교차로 주변 지형",
+      "title_en": "Sinchon Myeongmul-gil intersection local terrain",
+      "unit": "m",
+      "lat": 37.557862,
+      "lon": 126.937343,
+      "km": 0.2,
+      "recipe": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/models/ground-1275578620-3069373430-200000.json",
+      "parameters": {
+        "lat": 37.557862,
+        "lon": 126.937343,
+        "km": 0.2
+      },
+      "path": "models/ground-1275578620-3069373430-200000.json"
+    },
+    {
+      "version": 1,
+      "id": "kr-seoul-sinchon-myeongmul-gil-road",
+      "kind": "road",
+      "title": "신촌 명물길 보행자우선도로·교차로 구간",
+      "title_en": "Sinchon Myeongmul-gil pedestrian priority street and junction",
+      "unit": "m",
+      "lat": 37.557862,
+      "lon": 126.937343,
+      "recipe": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/models/kr-seoul-sinchon-myeongmul-gil-road.json",
+      "path": "models/kr-seoul-sinchon-myeongmul-gil-road.json"
+    },
+    {
+      "version": 1,
+      "id": "kr-seoul-sinchon-myeongmul-1-gil-road",
+      "kind": "road",
+      "title": "신촌 명물1길 교차로 진입 구간",
+      "title_en": "Sinchon Myeongmul 1-gil junction approach",
+      "unit": "m",
+      "lat": 37.557862,
+      "lon": 126.937343,
+      "recipe": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/models/kr-seoul-sinchon-myeongmul-1-gil-road.json",
+      "path": "models/kr-seoul-sinchon-myeongmul-1-gil-road.json"
+    },
+    {
+      "version": 1,
+      "id": "kr-seoul-sinchon-myeongmul-se-alley-road",
+      "kind": "road",
+      "title": "신촌 명물길 남동측 보행자우선도로(30) 구간",
+      "title_en": "Sinchon Myeongmul-gil southeast pedestrian priority alley",
+      "unit": "m",
+      "lat": 37.557862,
+      "lon": 126.937343,
+      "recipe": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/models/kr-seoul-sinchon-myeongmul-se-alley-road.json",
+      "path": "models/kr-seoul-sinchon-myeongmul-se-alley-road.json"
     }
   ]
 }
