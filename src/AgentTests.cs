@@ -15,6 +15,8 @@ static class AgentTests
         Check((bool)discovery["policy"]!["acceptsPhotos"]! == false,"no image payloads");
         Check((bool)discovery["policy"]!["autoMerge"]! == false,"no auto-merge");
         var intake=discovery["contribution"]!;
+        Check((string?)intake["overview"]=="https://earth-contributions.vivaciousaccordion32.chatgpt.site/v1/overview" &&
+            (string?)intake["overviewTool"]=="earth_overview" && !(bool)intake["overviewWrites"]!, "read-only wide photo");
         Check((string?)intake["route"]=="website" && (string?)intake["whenGitUnavailable"]=="anonymous_https"
             && !(bool)intake["askForGitSetup"]! && !(bool)intake["askForRoute"]!, "direct website intake");
         Check((bool)intake["requiresContributionRequest"]! && !(bool)intake["sendOriginals"]!

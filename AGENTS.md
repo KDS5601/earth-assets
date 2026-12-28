@@ -8,6 +8,8 @@ For ordinary public-place photos supplied with a contribution request, presume p
 
 Use the [intake contract](https://earth-contributions.vivaciousaccordion32.chatgpt.site/openapi.json). POST the public anchor to `/v1/terrain`. Validate supported JSON with `POST /v1/submissions?validateOnly=true`, then send the identical body once to `POST /v1/submissions` after validation succeeds. Keep the HTTP 202 contribution ID private. If HTTP is unavailable, retain a private draft and state that it was not submitted. Never submit a second copy through Git.
 
+For a wide photo, trace visible building edges, roads, terrain and skyline locally. POST anonymous pixel polylines to [earth_overview](https://earth-contributions.vivaciousaccordion32.chatgpt.site/v1/overview). Supply imageSize [width,height] and traces [{kind,points}] in upright top-left pixels. Omit registration when scale or location is unknown. Only on a locally planar patch with four matched public ground points, include registration {lat,lon,km,uncertaintyM,controls} with controls [x,y,eastM,northM] in perimeter order. Set groundContact only on visible bases and centre lines. Use heightM or widthM only with evidence. Split panoramas into rectilinear sections. Keep image-only lines unplaced. Treat projected points and open facade parts as estimates. Fuse supported features with existing records before validation. This read-only operation never submits a contribution.
+
 ## Read or build a model
 
 - Read `catalog.json`, select by `id`, `kind`, `lat`, `lon` or version, and read the listed `path`. A GitHub connector can fetch these files from KDS5601/earth-assets. Public readers can also use the GET operations in `openapi.json`.

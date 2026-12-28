@@ -29,6 +29,8 @@ static class AgentApi
             publicPlacePhotos="presume_permission_for_derived_geometry",
             askAboutRights="only_with_strong_contrary_evidence",
             guide="https://kds5601.github.io/earth/guide.html#contribute",
+            overview="https://earth-contributions.vivaciousaccordion32.chatgpt.site/v1/overview",overviewTool="earth_overview",
+            widePhoto="trace_on_device_then_simplify",overviewWrites=false,
             contract="https://earth-contributions.vivaciousaccordion32.chatgpt.site/openapi.json",
             terrain="https://earth-contributions.vivaciousaccordion32.chatgpt.site/v1/terrain",
             validate="https://earth-contributions.vivaciousaccordion32.chatgpt.site/v1/submissions?validateOnly=true",
@@ -36,6 +38,7 @@ static class AgentApi
             method="POST",receiptStatus=202
         },
         workflows=new {
+            widePhoto=new[]{"trace_on_device","website_overview","match_catalog"},
             inspect=new[]{"search","parts","geometry","outlines"},
             contribute=new[]{"search","parts","review","refine","validate","website_validate","website_submit"},
             video=new[]{"review","refine","validate","website_validate","website_submit"},
