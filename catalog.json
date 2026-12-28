@@ -79,6 +79,18 @@
     },
     {
       "version": 2,
+      "id": "kr-seoul-sinchon-myeongmul",
+      "kind": "building",
+      "title": "신촌 명물길 · 형제갈비와 주변 상가 외장",
+      "title_en": "Sinchon Myeongmul-gil · Hyeongje Galbi and surrounding shopfronts",
+      "unit": "m",
+      "lat": 37.557862,
+      "lon": 126.937343,
+      "recipe": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/models/kr-seoul-sinchon-myeongmul.json",
+      "path": "models/kr-seoul-sinchon-myeongmul.json"
+    },
+    {
+      "version": 2,
       "id": "kr-seoul-park-dolgorae",
       "kind": "building",
       "title": "서울함공원 · 돌고래급 잠수정 단면",
@@ -160,6 +172,18 @@
       "lon": 126.89758,
       "recipe": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/models/kr-seoul-park-plotting.json",
       "path": "models/kr-seoul-park-plotting.json"
+    },
+    {
+      "version": 1,
+      "id": "kr-seoul-sinchon-uplex",
+      "kind": "building",
+      "title": "현대백화점 신촌점 유플렉스 · 전면 외장",
+      "title_en": "Hyundai Sinchon U-PLEX · Display façade",
+      "unit": "m",
+      "lat": 37.55675,
+      "lon": 126.9366132,
+      "recipe": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/models/kr-seoul-sinchon-uplex.json",
+      "path": "models/kr-seoul-sinchon-uplex.json"
     }
   ]
 }
