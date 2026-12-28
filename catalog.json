@@ -160,6 +160,18 @@
       "lon": 126.89758,
       "recipe": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/models/kr-seoul-park-plotting.json",
       "path": "models/kr-seoul-park-plotting.json"
+    },
+    {
+      "version": 1,
+      "id": "kr-seoul-sinchon-uplex",
+      "kind": "building",
+      "title": "현대백화점 신촌점 유플렉스 · 전면 외장",
+      "title_en": "Hyundai Sinchon U-PLEX · Display façade",
+      "unit": "m",
+      "lat": 37.55675,
+      "lon": 126.9366132,
+      "recipe": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/models/kr-seoul-sinchon-uplex.json",
+      "path": "models/kr-seoul-sinchon-uplex.json"
     }
   ]
 }
