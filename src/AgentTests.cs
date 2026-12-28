@@ -14,6 +14,26 @@ static class AgentTests
         var discovery=JsonNode.Parse(await http.GetStringAsync("/v1/capabilities"))!;
         Check((bool)discovery["policy"]!["acceptsPhotos"]! == false,"no image payloads");
         Check((bool)discovery["policy"]!["autoMerge"]! == false,"no auto-merge");
+        var intake=discovery["contribution"]!;
+        Check((string?)intake["cameraMetadata"]=="transient" && !(bool)intake["storeCameraPosition"]!, "transient camera metadata");
+        Check((string?)intake["overview"]=="https://earth-contributions.vivaciousaccordion32.chatgpt.site/v1/overview" &&
+            (string?)intake["overviewTool"]=="earth_overview" && !(bool)intake["overviewWrites"]!, "read-only wide photo");
+        Check((string?)intake["route"]=="website" && (string?)intake["whenGitUnavailable"]=="anonymous_https"
+            && !(bool)intake["askForGitSetup"]! && !(bool)intake["askForRoute"]!, "direct website intake");
+        Check((bool)intake["requiresContributionRequest"]! && !(bool)intake["sendOriginals"]!
+            && (string?)intake["publicPlacePhotos"]=="presume_permission_for_derived_geometry"
+            && (string?)intake["askAboutRights"]=="only_with_strong_contrary_evidence","public photo policy");
+        const string submitUrl="https://earth-contributions.vivaciousaccordion32.chatgpt.site/v1/submissions";
+        Check((string?)intake["validate"]==submitUrl+"?validateOnly=true" && (string?)intake["submit"]==submitUrl,
+            "validate and submit to the same anonymous service");
+        foreach(var (key,value) in discovery["workflows"]!.AsObject())
+        {
+            var workflow=value!.AsArray().Select(x=>(string?)x).ToArray();
+            bool posts=key is "contribute" or "video" or "terrain" or "calibrate";
+            Check(!workflow.Contains("git_pr") && (posts
+                ? workflow.TakeLast(2).SequenceEqual(new[]{"website_validate","website_submit"})
+                : !workflow.Contains("website_submit")), "website intake is restricted to contribution workflows");
+        }
         var spec=JsonNode.Parse(await http.GetStringAsync("/translate.openapi.json"))!;
         Check((string?)spec["info"]!["version"]==(string?)discovery["version"],"discovery version");
         var preview=discovery["preview"]!;

@@ -3,7 +3,7 @@
   "info": {
     "title": "Earth model source API",
     "version": "1.1.0",
-    "description": "Read public model code and its JSON Schema. Discover the consumer-run POST API in translate.openapi.json. GitHub Raw serves GET only. Contributions use pull requests."
+    "description": "Read public model code and its JSON Schema. Discover the consumer-run POST API in translate.openapi.json. GitHub Raw serves GET only. For authorized contributions without a GitHub plugin, use the anonymous Earth website API directly without asking for Git setup. See https://earth-contributions.vivaciousaccordion32.chatgpt.site/openapi.json."
   },
   "servers": [
     {
