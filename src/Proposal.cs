@@ -1,12 +1,10 @@
 record Edit(string Operation, Part? Before, Part After, string? Boundary)
 {
-    public static bool SameGeometry(Part a, Part b)
-    {
-        static byte[] Data(Part p) => System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(
-            new { p.Center, p.Size, p.Yaw, p.Surface, p.Ellipsoids });
-        return a.Center == b.Center && a.Size == b.Size && a.Yaw == b.Yaw &&
-            a.Surface == b.Surface && a.Ellipsoids == b.Ellipsoids || Data(a).AsSpan().SequenceEqual(Data(b));
-    }
+    public static string Geometry(Part p) => System.Text.Json.JsonSerializer.Serialize(
+        new { p.Center, p.Size, p.Yaw, p.Surface, p.Ellipsoids });
+    public static bool SameGeometry(Part a, Part b) =>
+        a.Center == b.Center && a.Size == b.Size && a.Yaw == b.Yaw &&
+        a.Surface == b.Surface && a.Ellipsoids == b.Ellipsoids || Geometry(a) == Geometry(b);
 }
 record Proposal(Recipe Original, Recipe Candidate, Edit[] Edits)
 {

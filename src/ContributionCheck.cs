@@ -133,6 +133,7 @@ static class ContributionCheck
         Check(tracked.Length == entries.Count + 1, "The catalog and tracked model files must match exactly.");
 
         var notes = new List<string>();
+        var compared = new HashSet<string>();
         var changedIds = new List<string>();
         foreach (var (id, entry) in entries)
         {
@@ -143,6 +144,8 @@ static class ContributionCheck
             if (!Changed(id, previous, code)) continue;
             changedIds.Add(id);
             var model = models[id];
+            if (model.Kind == "building")
+                Fusion.CheckParts(model,previous);
             if(previous?["kind"]?.GetValue<string>()=="terrain" && previous["corrections"] is JsonArray priorControls)
             {
                 var next=code["corrections"] as JsonArray;
@@ -169,8 +172,20 @@ static class ContributionCheck
             notes.Add($"- {id} ({model.Kind}) {old} → v{model.Version}");
             if (previous is not null && (!JsonNode.DeepEquals(previous["lat"], code["lat"]) || !JsonNode.DeepEquals(previous["lon"], code["lon"])))
                 notes.Add($"  - Review changed anchor for {id}.");
-            foreach (var other in models.Values.Where(other => Nearby(model, other)))
-                notes.Add($"  - Review possible duplicate: {id} and {other.Id} have anchors within about 10 m.");
+            compared.Add(id);
+            foreach (var other in models.Values)
+            {
+                if (other.Kind != model.Kind || compared.Contains(other.Id)) continue;
+                if (model.Kind=="road")
+                    Fusion.CheckRoads(model,other,notes);
+                else if(model.Kind=="terrain")
+                    Fusion.CheckGround(model,other,notes);
+                else if (Nearby(model,other))
+                {
+                    if(model.Kind=="building")Fusion.CheckBuildings(model,other,notes);
+                    notes.Add($"  - Review possible duplicate: {id} and {other.Id} have anchors within about 10 m.");
+                }
+            }
         }
         foreach (var removed in before.Keys.Except(entries.Keys)) notes.Add($"- Removal: {removed}. Confirm intent and check published previews.");
         if (paths.Any(x => x.StartsWith("src/") || x.StartsWith(".github/") || x.StartsWith("grids/")))
@@ -241,6 +256,7 @@ static class ContributionCheck
         var neighbor = model with { Id = "neighbor", Lon = -179.99999 };
         Check(Nearby(model with { Lon = 179.99999 }, neighbor), "Date-line duplicate was missed.");
         Check(!Nearby(model with { Lon = 179 }, neighbor), "Distant anchors were flagged.");
+        FusionTests.Run();
         Console.WriteLine("OK contribution checks");
     }
 }

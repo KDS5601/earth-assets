@@ -152,11 +152,14 @@ static class Refinement
         for (int i = 0; i < parts.Count; i++)
             if (parts[i].Key is string k) keys.Add(k, i);
         var touched = new HashSet<string>();
+        bool repeated=false;
         var audit = new List<Edit>();
         var history = (model.History ?? []).ToList();
         foreach (string field in new[] { "updates", "additions", "changes", "confirmations" })
         {
             if (!request.TryGetProperty(field, out var changes)) continue;
+            // Index after updates. A new label cannot turn a known surface into a second part.
+            var shapes = field == "additions" ? Fusion.ShapeIndex(parts) : null;
             Require(changes.ValueKind == JsonValueKind.Array && changes.GetArrayLength() is >= 1 and <= 8192, "/" + field, "Supply a non-empty list of parts.");
             int n = 0;
             foreach (var item in changes.EnumerateArray())
@@ -224,11 +227,39 @@ static class Refinement
                 else
                 {
                     Require(!found, path + "/key", "That part already exists. Use updates.", "duplicate_part");
+                    string shape = Edit.Geometry(part);
+                    if (!shapes!.TryAdd(shape, parts.Count))
+                    {
+                        int target = shapes[shape];
+                        Require(target >= 0 && target < model.Parts!.Length, path,
+                            "Ambiguous or repeated addition. Combine the evidence under one key.", "duplicate_part");
+                        var old = parts[target];
+                        Require(old.Key != null && !touched.Contains(old.Key) && !history.Any(h=>h.Part.Key==old.Key),
+                            path, "Resolve the existing part and its timeline before confirming.", "duplicate_part");
+                        Require((part.Color == null || old.Color == null || part.Color == old.Color) &&
+                            (part.Finish == null || old.Finish == null || part.Finish == old.Finish),
+                            path, $"Review the material change on {old.Key}.", "evidence_conflict");
+                        Part fused;
+                        try { fused = Combine(old,part with { Key=old.Key, Detail=Math.Max(old.Detail,part.Detail) },path); }
+                        catch(RecipeError e) when(e.Code=="no_new_evidence" &&
+                            (part.Color==null || part.Color==old.Color) && (part.Finish==null || part.Finish==old.Finish))
+                        {
+                            repeated=true;
+                            continue;
+                        }
+                        touched.Add(old.Key!);
+                        parts[target] = fused;
+                        string op = fused.Detail==old.Detail && old.Finish==fused.Finish && old.Color==fused.Color
+                            ? "confirmations" : "updates";
+                        audit.Add(new Edit(op,old,fused,null));
+                        continue;
+                    }
                     parts.Add(part);
                     audit.Add(new Edit(field,null,part,null));
                 }
             }
         }
+        Require(!repeated || audit.Count>0,"/additions","These surfaces and observations are already recorded.","no_new_evidence");
         Require(touched.Count > 0, "", "Send updates, additions, confirmations or changes.");
         incoming.ExceptWith(audit.SelectMany(edit=>edit.After.Evidence!).Select(o=>o.View));
         Require(incoming.Count==0,"/captures","Connect every incoming capture to a changed part.");
