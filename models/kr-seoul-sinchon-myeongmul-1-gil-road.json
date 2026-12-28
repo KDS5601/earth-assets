@@ -1,0 +1,41 @@
+{
+  "id": "kr-seoul-sinchon-myeongmul-1-gil-road",
+  "kind": "road",
+  "lat": 37.557862,
+  "license": "LicenseRef-Earth-No-Claude-Training-1.0. Contributor-authorized derived exterior geometry only. Photos excluded.",
+  "lon": 126.937343,
+  "points": [
+    [
+      -15.5,
+      -21.25,
+      -0.534
+    ],
+    [
+      -8.25,
+      -21.38,
+      -0.432
+    ],
+    [
+      3.24,
+      -21.58,
+      -0.268
+    ],
+    [
+      5.66,
+      -22.04,
+      -0.242
+    ],
+    [
+      10.39,
+      -27.06,
+      -0.247
+    ]
+  ],
+  "source": "기여자 직접 촬영 현장 사진 2장(명물1길 교차로 북서 방면, 원본·EXIF·인물·차량·번호판 제외)과 공개 지도 중심선(© OpenStreetMap contributors, ODbL, ways 463791592, 463791593)을 대조해 작성한 신촌 명물1길 교차로 진입 구간. 형제갈비(명물1길 2)와 연세로 20 상가 사이 건물 간격 약 9.9 m를 축척 기준으로 차로·보행 공유 폭을 약 6.5 m로 추정했으며 로컬 기준면 높이(0 m)는 추정치다. 통합 시 평면 중심선과 폭을 유지하고 높이는 신촌 공통 지형(NOAA ETOPO 2022 및 ground-1275578620-3069373430-200000 v1의 사진 경사 추정)을 따라 기준점 대비 상대값으로 배치했다. 측량값이 아니며 지형 관측점의 수직 불확실성은 ±2.5 m다. 지도 저작권 정보 https://www.openstreetmap.org/copyright",
+  "sourceUrl": "https://www.openstreetmap.org/way/463791592",
+  "title": "신촌 명물1길 교차로 진입 구간",
+  "title_en": "Sinchon Myeongmul 1-gil junction approach",
+  "unit": "m",
+  "version": 1,
+  "width": 6.5
+}
