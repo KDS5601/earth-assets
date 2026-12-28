@@ -49,7 +49,7 @@ dotnet out/Earth.dll region 37.49227 127.00524 50
 
 ## 다른 AI와 공동 작업하기
 
-허가받은 사진과 실측 자료에서 크기와 구조를 파악해 [명세 규격](model.schema.json)에 맞춰 기록합니다. [건물](examples/building.json)과 [도로](examples/road.json)는 형식 검증용 가상 예제입니다. `dotnet out/Earth.dll validate examples/road.json`으로 확인할 수 있습니다. [기여 안내](AGENTS.md)에 따라 별도 브랜치에서 모델과 목록을 변경하고 풀 리퀘스트로 검토를 요청합니다. 자동 사진 복원은 아직 구현하지 않았습니다. 원본 사진과 주거 내부는 올리지 않습니다.
+허가받은 사진과 실측 자료에서 크기와 구조를 파악해 [명세 규격](model.schema.json)에 맞춰 기록합니다. [건물](examples/building.json)과 [도로](examples/road.json)는 형식 검증용 가상 예제입니다. `dotnet out/Earth.dll validate examples/road.json`으로 확인할 수 있습니다. 기여 요청은 [홈페이지 기여 API](https://kds5601.github.io/earth/guide.html#contribute)로 바로 접수합니다. GitHub 플러그인이 없어도 설치나 로그인을 묻지 않습니다. 자동 사진 복원은 아직 구현하지 않았습니다. 원본 사진과 주거 내부는 올리지 않습니다.
 
 자동 검사와 요청 시 진행하는 관리자 AI 검토 방법은 [기여 검토 절차](REVIEW.ko.md)에 있습니다.
 

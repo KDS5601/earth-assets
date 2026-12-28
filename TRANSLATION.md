@@ -30,9 +30,9 @@ dotnet out/Earth.dll translate out/ground.json out/ground.glb
 ## Contract for an AI author
 
 1. Look up an existing object by ID or location. Read the schema from the same Git revision. A revision of a real model keeps its ID and increments its positive integer `version`. This field is independent of the API major version.
-2. Establish scale from a known measurement. Ask for missing dimensions when the evidence is insufficient. Record estimates and unknowns in `source` and the review notes. Do not infer home interiors. Confirm shared-space permissions before contribution.
+2. Establish scale from a known measurement. Ask for missing dimensions when the evidence is insufficient. Record estimates and unknowns in `source` and the review notes. Exclude home interiors and restricted spaces. For ordinary public-place photos supplied with a contribution request, presume permission for derived geometry. Ask only when there is strong contrary evidence.
 3. Emit the object itself as UTF-8 JSON. Exclude photos, private locations of cameras, secrets, scripts, prose outside JSON and Markdown fences. Use `sourceUrl` for a public evidence reference. The translator never retrieves it. A scope label or a successful validation does not establish rights or verify measurements.
-4. Submit the same object to both operations. On failure, inspect `code` and `pointer`, correct the object, then validate again. Save the translation as a local file. To contribute a model, use a separate Git pull request following [AGENTS.md](AGENTS.md).
+4. Submit the same object to both operations. On failure, inspect `code` and `pointer`, correct the object, then validate again. Save the translation as a local file. For a contribution request, follow the [website intake](AGENTS.md#submit-through-the-earth-website). If GitHub is unavailable, proceed directly over HTTPS without a setup question.
 
 ## Coordinate and shape conventions
 

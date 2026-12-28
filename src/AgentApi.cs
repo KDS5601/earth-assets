@@ -23,11 +23,23 @@ static class AgentApi
             payload=new[]{"modelId","baseVersion","captures","corrections_or_keyed_geometry"},
             optionalMetadataCheck="/v1/frames",requiresPreflight=false},
         reference=new {modelId="cn-cq-shibati-lantern-court",baseVersion=3},
+        contribution=new {
+            route="website",whenGitUnavailable="anonymous_https",askForGitSetup=false,askForRoute=false,
+            requiresContributionRequest=true,sendOriginals=false,
+            publicPlacePhotos="presume_permission_for_derived_geometry",
+            askAboutRights="only_with_strong_contrary_evidence",
+            guide="https://kds5601.github.io/earth/guide.html#contribute",
+            contract="https://earth-contributions.vivaciousaccordion32.chatgpt.site/openapi.json",
+            terrain="https://earth-contributions.vivaciousaccordion32.chatgpt.site/v1/terrain",
+            validate="https://earth-contributions.vivaciousaccordion32.chatgpt.site/v1/submissions?validateOnly=true",
+            submit="https://earth-contributions.vivaciousaccordion32.chatgpt.site/v1/submissions",
+            method="POST",receiptStatus=202
+        },
         workflows=new {
             inspect=new[]{"search","parts","geometry","outlines"},
-            contribute=new[]{"search","parts","review","refine","validate","git_pr"},
-            video=new[]{"review","refine","validate","git_pr"},
-            terrain=new[]{"terrain","review","refine","terrain","translate","git_pr"},
+            contribute=new[]{"search","parts","review","refine","validate","website_validate","website_submit"},
+            video=new[]{"review","refine","validate","website_validate","website_submit"},
+            terrain=new[]{"terrain","review","refine","terrain","translate","website_validate","website_submit"},
             compare=new[]{"snapshot","outlines","review"}, export=new[]{"validate","translate","preview"},
             maintainer=new[]{"check_revision","review","verify_provenance","check_ci","decide_on_request"}
         },
