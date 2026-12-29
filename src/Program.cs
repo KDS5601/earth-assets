@@ -108,7 +108,7 @@ switch (args.FirstOrDefault() ?? "list")
             bool separate = args[0]=="refine" && args.Length==4 || args[0]=="review" && args.Length==3;
             using var edits = separate ? JsonDocument.Parse(File.ReadAllBytes(args[2]), Translation.DocumentOptions) : null;
             var proposal = args[0] is "refine" or "review"
-                ? Refinement.Propose(edits?.RootElement ?? request.RootElement, separate ? request.RootElement : null, models) : null;
+                ? Refinement.Propose(edits?.RootElement ?? request.RootElement, separate ? request.RootElement : null, models, reviewOnly:args[0]=="review") : null;
             var draft = proposal?.Candidate ?? Recipe.Parse(request.RootElement);
             if (args[0]=="snapshot") draft=Timeline.AsOf(draft,args[2]);
             if (args[0]=="outlines")

@@ -28,6 +28,7 @@ static class AgentApi
             requiresContributionRequest=true,sendOriginals=false,
             publicPlacePhotos="presume_permission_for_derived_geometry",
             askAboutRights="only_with_strong_contrary_evidence",
+            photoReview=new {before="inventory_visible_regions",compare="render_on_device",onGaps="refine_then_validate_again",uploadsPhotos=false},
             guide="https://kds5601.github.io/earth/guide.html#contribute",
             overview="https://earth-contributions.vivaciousaccordion32.chatgpt.site/v1/overview",overviewTool="earth_overview",
             widePhoto="trace_on_device_then_simplify",overviewWrites=false,
@@ -39,6 +40,7 @@ static class AgentApi
             method="POST",receiptStatus=202
         },
         workflows=new {
+            align=new[]{"parts","review","inspect_alignment_and_conflicts","refine","validate"},
             widePhoto=new[]{"trace_on_device","website_overview","match_catalog"},
             inspect=new[]{"search","parts","geometry","outlines"},
             contribute=new[]{"search","parts","review","refine","validate","website_validate","website_submit"},
@@ -55,6 +57,7 @@ static class AgentApi
         "revision_conflict" or "not_found" => "refresh_catalog",
         "detail_loss" or "time_conflict" or "evidence_conflict" => "resolve_evidence",
         "no_new_evidence" => "skip_duplicate",
+        "alignment_conflict" => "inspect_alignment_and_split",
         "no_observations" => "check_capture_dates",
         "unknown_part" or "duplicate_part" => "refresh_parts",
         "payload_too_large" => "split_request",

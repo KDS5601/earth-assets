@@ -159,6 +159,14 @@ On HTTP 409, refresh the catalog and check the changes. Import the GLB as glTF 2
 
 When more photos arrive, compare them against the existing parts first. The reviewing AI checks overlapping landmarks, scale references and dates. Keep gaps where placement is unresolved. A shared park coordinate alone cannot establish relative placement. A Git merge does not register separate scenes in 3D.
 
+## Aligning overlapping building observations
+
+Send one local east/north/up observation frame per request to `/v1/review`. The same operation is available via MCP and the CLI. The service compares `updates` and `additions` with the current model. Only unique matches of identical local geometry with previous observations are potential controls. Position and yaw can differ. Mismatched vertex topology, rescaling and different model IDs need manual correspondence. Ground and roads have their own review paths.
+
+The conservative defaults screen candidates within 3 m and 7°. At least three unique parts and two thirds of the matched candidates must agree, with horizontal RMS spread of at least 0.5 m. A rigid least-squares fit allows horizontal yaw and a translation, with up to 0.75 m vertical correction. The centre and angle residuals of inliers must stay within 0.05 m and 0.5°. These are matching tolerances, not survey accuracy. Inspect the proposed transform before applying it. Matching parts keep the registered pose. Other parts in the frame move together. Original and dated geometry remain fixed.
+
+For an isolated near-copy with a different key within 0.35 m, or conflicting controls, inspect `alignment.conflicts`. A `review_required` result is provisional. Calling `refine` returns HTTP 409 `alignment_conflict`. Confirm a repeated observation under its existing key, or hold the disputed geometry privately while applying the unrelated parts separately. Recheck the latest version after each edit. Existing provenance, scope, evidence and timeline checks still apply.
+
 ## Refine a photographed feature
 
 The [synthetic refinement example](examples/refine.json) replaces a gable and adds a sill. POST the current recipe in `model`, its expected `modelId` and `baseVersion`, and at least one of `updates` (complete replacement parts) or `additions` (new parts) to `/v1/refine`. The result is a complete, validated recipe at the next revision. Read the latest source before editing and save the response separately. The service is stateless and checks the submitted base only. Publishing requires separate review.

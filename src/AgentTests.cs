@@ -50,6 +50,17 @@ static class AgentTests
             Check((int)reply.StatusCode==status,route+" status "+reply.StatusCode);
             return json;
         }
+        const string offsetCase="""
+        {"modelId":"two-views","baseVersion":1,"model":{"id":"two-views","kind":"building","scope":"exterior",
+          "title":"Test","version":1,"unit":"m","lat":37,"lon":126,"source":"Synthetic",
+          "sourceUrl":"https://example.org/test","license":"Synthetic","parts":[
+          {"key":"pier","center":[0,0,1],"size":[2,1,2],"detail":1,"evidence":[{"view":"v1","rect":[0,0,1,1]}]}]},
+          "additions":[{"key":"alias","center":[0.2,0,1],"size":[2,1,2],"detail":1,"evidence":[{"view":"v2","rect":[0,0,1,1]}]}]}
+        """;
+        var alignment=(await Post("review",offsetCase))["alignment"]!;
+        Check((string?)alignment["status"]=="review_required" &&
+            (string?)alignment["conflicts"]![0]!["existing"]=="pier","report displaced alias");
+        Check((string?)(await Post("refine",offsetCase,409))["code"]=="alignment_conflict","hold displaced alias");
         var results=await Post("search","""{"lat":29.55,"lon":106.57,"radiusM":2000,"kind":"building","text":"Shibati"}""");
         Check((int)results["total"]! == 1,"search radius");
         var entry=results["items"]![0]!;
