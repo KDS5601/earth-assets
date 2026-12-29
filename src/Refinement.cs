@@ -98,7 +98,7 @@ static class Refinement
     public static Recipe Apply(JsonElement request, JsonElement? separateModel = null) =>
         Propose(request, separateModel).Candidate;
 
-    public static Proposal Propose(JsonElement request, JsonElement? separateModel = null, IReadOnlyDictionary<string,Recipe>? catalog = null)
+    public static Proposal Propose(JsonElement request, JsonElement? separateModel = null, IReadOnlyDictionary<string,Recipe>? catalog = null, bool reviewOnly=false)
     {
         Require(request.ValueKind == JsonValueKind.Object, "", "Send a refinement request.");
         foreach (var field in request.EnumerateObject())
@@ -155,6 +155,36 @@ static class Refinement
         bool repeated=false;
         var audit = new List<Edit>();
         var history = (model.History ?? []).ToList();
+        Part ReadPart(JsonElement item,string path)
+        {
+            Require(item.ValueKind==JsonValueKind.Object,path,"Expected a part.");
+            Recipe.CheckPartFields(item,path);
+            Part p;
+            try { p=item.Deserialize<Part>(Recipe.Options)!; }
+            catch(JsonException){ throw new RecipeError("invalid_recipe",path,"Check part types and permitted fields."); }
+            try { (model with { Parts = [p], History=null, Captures=null }).Check(); }
+            catch (RecipeError e) { throw new RecipeError(e.Code, path + e.Pointer["/parts/0".Length..], e.Message); }
+            return p;
+        }
+        // Apply one correction only to this observation frame. Dated changes
+        // and historical geometry remain in their original reference frames.
+        var observations=new List<Part>();
+        foreach(string group in new[]{"updates","additions"})
+        {
+            if(!request.TryGetProperty(group,out var input))continue;
+            Require(input.ValueKind==JsonValueKind.Array && input.GetArrayLength() is >=1 and <=8192,
+                "/"+group,"Supply a non-empty list of parts.");
+            int i=0;
+            foreach(var el in input.EnumerateArray())observations.Add(ReadPart(el,$"/{group}/{i++}"));
+        }
+        var alignment=Registration.Align(parts,observations);
+        if(!reviewOnly && alignment?.Conflicts.FirstOrDefault() is { } conflict)
+        {
+            string group=keys.ContainsKey(conflict.Incoming)?"updates":"additions";
+            throw new RecipeError("alignment_conflict","/"+group,
+                $"Review {conflict.Incoming} against {conflict.Existing}. Resolve or split the disputed observation before refinement.");
+        }
+        int observationIndex=0;
         foreach (string field in new[] { "updates", "additions", "changes", "confirmations" })
         {
             if (!request.TryGetProperty(field, out var changes)) continue;
@@ -166,9 +196,9 @@ static class Refinement
             {
                 var path = $"/{field}/{n++}";
                 Require(item.ValueKind == JsonValueKind.Object, path, "Expected a replacement part.");
-                Recipe.CheckPartFields(item, path);
                 if (field == "confirmations")
                 {
+                    Recipe.CheckPartFields(item,path);
                     Confirmation confirmation;
                     try { confirmation=item.Deserialize<Confirmation>(Recipe.Options)!; }
                     catch(JsonException){throw new RecipeError("invalid_recipe",path,"Use only key and evidence for confirmations.");}
@@ -194,11 +224,7 @@ static class Refinement
                     }
                     continue;
                 }
-                Part part;
-                try { part = item.Deserialize<Part>(Recipe.Options)!; }
-                catch (JsonException) { throw new RecipeError("invalid_recipe", path, "Check part types and permitted fields."); }
-                try { (model with { Parts = [part], History=null, Captures=null }).Check(); }
-                catch (RecipeError e) { throw new RecipeError(e.Code, path + e.Pointer["/parts/0".Length..], e.Message); }
+                Part part=field=="changes"?ReadPart(item,path):observations[observationIndex++];
                 Require(part.Key != null && touched.Add(part.Key), path + "/key", "Supply one change per stable part key.");
                 Require(part.Detail > 0, path + "/detail", "Photo refinement requires visible evidence.", "detail_loss");
                 bool found = keys.TryGetValue(part.Key!, out int index);
@@ -267,6 +293,6 @@ static class Refinement
             History=history.Count>0 ? history.ToArray() : null,
             Captures=views.Count>0 ? views.Values.ToArray() : null };
         next.Check();
-        return new Proposal(model,next,audit.ToArray());
+        return new Proposal(model,next,audit.ToArray()){Alignment=alignment};
     }
 }

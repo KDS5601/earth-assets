@@ -4450,6 +4450,7 @@
               "detail_loss",
               "evidence_conflict",
               "no_new_evidence",
+              "alignment_conflict",
               "duplicate_part",
               "unknown_part",
               "time_conflict",
@@ -4467,6 +4468,7 @@
               "refresh_catalog",
               "resolve_evidence",
               "skip_duplicate",
+              "inspect_alignment_and_split",
               "check_capture_dates",
               "refresh_parts",
               "split_request",
@@ -4698,8 +4700,17 @@
           }
         ]
       },
+      "AlignmentLink": {
+        "type": "object",
+        "required":["incoming","existing","errorM","yawErrorDeg"],
+        "properties":{
+          "incoming":{"type":"string"},"existing":{"type":"string"},
+          "errorM":{"type":"number","minimum":0},"yawErrorDeg":{"type":"number","minimum":0}
+        }
+      },
       "Review": {
         "type": "object",
+        "description": "Inspect alignment before using a candidate. Rigid corrections apply to updates and additions. A review_required alignment blocks refine until disputed observations are resolved or split.",
         "required": [
           "modelId",
           "baseVersion",
@@ -4711,6 +4722,16 @@
           "missingCaptureTimes"
         ],
         "properties": {
+          "alignment": {
+            "type": ["object", "null"],
+            "properties": {
+              "status": {"type":"string","enum":["aligned","review_required"]},
+              "yawDeg": {"type":"number"},
+              "offsetM": {"type":"array","minItems":3,"maxItems":3,"items":{"type":"number"}},
+              "anchors": {"type":"array","items":{"$ref":"#/components/schemas/AlignmentLink"}},
+              "conflicts": {"type":"array","items":{"$ref":"#/components/schemas/AlignmentLink"}}
+            }
+          },
           "modelId": {
             "type": "string",
             "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"

@@ -181,7 +181,7 @@ static class Translation
                     await ctx.Response.WriteAsJsonAsync(result,ct);
                     return;
                 }
-                if (proposal) edits = Refinement.Propose(root, catalog:catalog);
+                if (proposal) edits = Refinement.Propose(root, catalog:catalog, reviewOnly:operation=="review");
                 if(edits!=null) recipe=edits.Candidate;
                 else if(root.ValueKind==JsonValueKind.Object && root.TryGetProperty("modelId",out _))
                 {
@@ -244,7 +244,7 @@ static class Translation
         catch (JsonException) { await Problem(ctx, 400, "invalid_json", "Expected JSON with unique object keys and at most 32 nested levels."); }
         catch (RecipeError e)
         {
-            int status = e.Code == "not_found" ? 404 : e.Code is "revision_conflict" or "detail_loss" or "evidence_conflict" or "no_new_evidence" or "time_conflict" ? 409 : 422;
+            int status = e.Code == "not_found" ? 404 : e.Code is "revision_conflict" or "detail_loss" or "evidence_conflict" or "no_new_evidence" or "time_conflict" or "alignment_conflict" ? 409 : 422;
             await Problem(ctx, status, e.Code, e.Message, e.Pointer);
         }
         finally { Slot.Release(); }

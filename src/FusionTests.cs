@@ -22,6 +22,7 @@ static class FusionTests
         var p=merged.Candidate.Parts!.Single();
         Verify(p.Key=="shop" && p.Evidence!.Length==2 && merged.Edits.Single().Operation=="confirmations");
         Verify(merged.Candidate.Version==2 && first.Evidence!.Length==1);
+        CheckRegistration(model,first);
         Verify(Add(alias with {Center=[0,0,4]}).Candidate.Parts!.Length==2);
         var mixed=Refinement.Propose(JsonSerializer.SerializeToElement(new {modelId=model.Id,baseVersion=1,model,
             additions=new[]{first with {Key="repeat"},alias with {Center=[0,0,4]}}},Recipe.Options));
@@ -63,5 +64,47 @@ static class FusionTests
         Relief.offset(37,126,22,0,out double y,out double x);
         Verify(Warnings(branch with {Lat=y,Lon=x,Points=[[0,0,0],[-20,0,0]]})==1);
         Console.WriteLine("OK stable part fusion, conflicting evidence, repeated spans and road junctions");
+    }
+
+    static void CheckRegistration(Recipe model,Part first)
+    {
+        static void Assert(bool value){if(!value)throw new Exception("Rigid registration invariant failed.");}
+        var original=Enumerable.Range(0,5).Select(i=>first with {
+            Key="old-"+i,Size=[1+.2*i,1,2],Center=[2*(i%3),3*(i/3),1]
+        }).ToArray();
+        var baseModel=model with {Parts=original};
+        Part Shift(Part p,int i)
+        {
+            var (s,c)=Math.SinCos(2*Math.PI/180);
+            var a=p.Center;
+            return p with {Key="new-"+i,Yaw=2,
+                Center=[c*a[0]-s*a[1]+.2,s*a[0]+c*a[1],a[2]+.1],
+                Evidence=[new("v2",[0,0,1,1])]};
+        }
+        var incoming=original.Select(Shift).Append(Shift(first with {Size=[.5,.2,.7],Center=[7,2,3]},5)).ToArray();
+        var req=JsonSerializer.SerializeToElement(new {modelId=model.Id,baseVersion=model.Version,
+            model=baseModel,updates=new[]{incoming[0] with {Key=original[0].Key}},additions=incoming[1..]},Recipe.Options);
+        var plan=Refinement.Propose(req,reviewOnly:true);
+        var applied=Refinement.Apply(req);
+        Assert(plan.Alignment is {Status:"aligned",Anchors.Length:5} && Math.Abs(plan.Alignment.YawDeg+2)<1e-6);
+        Assert(applied.Parts!.Length==6 && applied.Parts.Take(5).All(p=>p.Evidence!.Length==2));
+        Assert(applied.Parts![5].Center.Zip(new double[]{7,2,3}).All(v=>Math.Abs(v.First-v.Second)<1e-6));
+        Assert(applied.Parts.Take(5).Zip(original).All(v=>Edit.SameGeometry(v.First,v.Second)));
+        Assert(original.All(p=>p.Evidence!.Length==1));
+        var oneOff=original[0] with {Key="offset",Center=[.2,0,1],Evidence=[new("v3",[0,0,1,1])]};
+        var single=JsonSerializer.SerializeToElement(new {modelId=model.Id,baseVersion=1,model=baseModel,additions=new[]{oneOff}},Recipe.Options);
+        Assert(Refinement.Propose(single,reviewOnly:true).Alignment is {Status:"review_required",Conflicts.Length:1});
+        try { Refinement.Apply(single);throw new Exception("Isolated displacement was added as fresh geometry."); }
+        catch(RecipeError e) when(e.Code=="alignment_conflict"){}
+        var outliers=incoming.ToList();
+        outliers[0]=oneOff;
+        Assert(Registration.Align(original.ToList(),outliers) is {Status:"review_required",Anchors.Length:4});
+        var tooFew=incoming[..2].ToList();
+        Assert(Registration.Align(original.ToList(),tooFew)?.Status!="aligned");
+        Assert(tooFew.Zip(incoming).All(v=>Edit.SameGeometry(v.First,v.Second)));
+        var repeated=original.Select(p=>p with {Size=[1,1,1]}).ToList();
+        var aliases=repeated.Select(Shift).ToList();
+        Assert(Registration.Align(repeated,aliases)==null);
+        Console.WriteLine("OK shared rigid alignment, mixed additions, isolated displacement and repeated parts");
     }
 }

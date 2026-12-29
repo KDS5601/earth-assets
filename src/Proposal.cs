@@ -9,6 +9,7 @@ record Edit(string Operation, Part? Before, Part After, string? Boundary)
 record Proposal(Recipe Original, Recipe Candidate, Edit[] Edits)
 {
     // Summaries keep the full submitted geometry available for separate visual review.
+    public Registration.Result? Alignment {get; init;}
     object Summary(Part part,Func<Part,int> count)
     {
         var single=Candidate with { Parts=[part], History=null, Captures=null };
@@ -32,6 +33,7 @@ record Proposal(Recipe Original, Recipe Candidate, Edit[] Edits)
         return new {
             modelId=Candidate.Id, baseVersion=Original.Version, proposedVersion=Candidate.Version,
             reviewRequired=true, autoMerge=false, Candidate.Scope, Candidate.Lat, Candidate.Lon,
+            alignment=Alignment,
             Candidate.Source, Candidate.SourceUrl, Candidate.License, unit="m",
             captures, missingCaptureTimes=used.Except(captures.Where(c=>c.CapturedAt!=null).Select(c=>c.View)).Order().ToArray(),
             edits=Edits.Select(e=>new {
