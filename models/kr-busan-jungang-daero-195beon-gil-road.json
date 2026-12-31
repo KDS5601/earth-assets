@@ -1,0 +1,51 @@
+{
+  "id": "kr-busan-jungang-daero-195beon-gil-road",
+  "title": "부산 초량 차이나타운 · 중앙대로195번길 입구 구간",
+  "title_en": "Jungang-daero 195beon-gil, Choryang Chinatown entrance",
+  "kind": "road",
+  "lat": 35.114898,
+  "lon": 129.03919,
+  "unit": "m",
+  "version": 1,
+  "width": 8,
+  "points": [
+    [
+      17.439,
+      -7.511,
+      -1.71
+    ],
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      -4.596,
+      1.972,
+      0
+    ],
+    [
+      -18.742,
+      8.026,
+      1.42
+    ],
+    [
+      -37.485,
+      16.053,
+      3.04
+    ],
+    [
+      -58.347,
+      25.001,
+      4.84
+    ],
+    [
+      -79.209,
+      33.949,
+      6.64
+    ]
+  ],
+  "source": "부산 동구 초량동 중앙대로195번길. © OpenStreetMap contributors way 165380758의 세 점과 그 사이 진입문 및 경사 표본. 중앙대로에서 대영로243번길 교차부를 지나 서북쪽 교차로까지. 문 양옆 건물(ways 504127418, 1559433413) 사이 약 15 m, 사진상 문 기둥과 턱 사이 비율로 차도 약 8 m 추정(±2 m). 단면 변화와 인도는 별도 미확인. 높이는 인접 Copernicus GLO-30 지표면 경향을 입구 기준 상대값으로 사용. 수목과 지붕의 영향이 있어 약 ±6 m 오차 가능. 비측량 자료. 사진에서 보이는 문 앞 황백색 구간 약 5 m는 국부적으로 수평으로 근사했으며 DEM 추정과 양단에서 약 0.2 m 차이가 날 수 있다.",
+  "sourceUrl": "https://www.openstreetmap.org/way/165380758",
+  "license": "© OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright Contains modified Copernicus DEM data (2021). © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA. All rights reserved. https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model"
+}

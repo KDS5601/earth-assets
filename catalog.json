@@ -532,6 +532,90 @@
       "lon": 121.4875436,
       "recipe": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/models/cn-sh-yuyuan-lu-bo-lang.json",
       "path": "models/cn-sh-yuyuan-lu-bo-lang.json"
+    },
+    {
+      "version": 1,
+      "id": "ground-1251148980-3090391900-620000",
+      "kind": "terrain",
+      "title": "부산 초량 차이나타운 · 중앙대로195번길 입구 지형",
+      "title_en": "Choryang Chinatown entrance grade, Busan",
+      "unit": "m",
+      "lat": 35.114898,
+      "lon": 129.03919,
+      "km": 0.62,
+      "recipe": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/models/ground-1251148980-3090391900-620000.json",
+      "path": "models/ground-1251148980-3090391900-620000.json",
+      "parameters": {
+        "lat": 35.114898,
+        "lon": 129.03919,
+        "km": 0.62
+      }
+    },
+    {
+      "version": 1,
+      "id": "kr-busan-jungang-daero-195beon-gil-road",
+      "kind": "road",
+      "title": "부산 초량 차이나타운 · 중앙대로195번길 입구 구간",
+      "title_en": "Jungang-daero 195beon-gil, Choryang Chinatown entrance",
+      "unit": "m",
+      "lat": 35.114898,
+      "lon": 129.03919,
+      "recipe": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/models/kr-busan-jungang-daero-195beon-gil-road.json",
+      "path": "models/kr-busan-jungang-daero-195beon-gil-road.json"
+    },
+    {
+      "version": 1,
+      "id": "kr-busan-choryang-chinatown-gate",
+      "kind": "building",
+      "title": "부산 초량 차이나타운 특구 입구 문 · 중앙대로 쪽으로 본 입면",
+      "title_en": "Choryang Chinatown gateway, Busan, facing Jungang-daero",
+      "unit": "m",
+      "lat": 35.114898,
+      "lon": 129.03919,
+      "recipe": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/models/kr-busan-choryang-chinatown-gate.json",
+      "path": "models/kr-busan-choryang-chinatown-gate.json"
+    },
+    {
+      "version": 1,
+      "id": "ground-1307312350-1060028980-400000",
+      "kind": "terrain",
+      "title": "뉴욕 워싱턴 스퀘어와 5번가 남단 지형",
+      "title_en": "Washington Square and lower Fifth Avenue ground",
+      "unit": "m",
+      "lat": 40.731235,
+      "lon": -73.997102,
+      "km": 0.4,
+      "recipe": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/models/ground-1307312350-1060028980-400000.json",
+      "path": "models/ground-1307312350-1060028980-400000.json",
+      "parameters": {
+        "lat": 40.731235,
+        "lon": -73.997102,
+        "km": 0.4
+      }
+    },
+    {
+      "version": 1,
+      "id": "us-nyc-fifth-avenue-washington-square-road",
+      "kind": "road",
+      "title": "뉴욕 5번가 남단 · 워싱턴 스퀘어 노스에서 8번가까지",
+      "title_en": "Fifth Avenue, Washington Square North to East 8th Street",
+      "unit": "m",
+      "lat": 40.731235,
+      "lon": -73.997102,
+      "recipe": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/models/us-nyc-fifth-avenue-washington-square-road.json",
+      "path": "models/us-nyc-fifth-avenue-washington-square-road.json"
+    },
+    {
+      "version": 1,
+      "id": "us-nyc-washington-square-arch",
+      "kind": "building",
+      "title": "뉴욕 워싱턴 스퀘어 아치 · 5번가 쪽 북면과 통로",
+      "title_en": "Washington Square Arch, north facade and passage at Fifth Avenue",
+      "unit": "m",
+      "lat": 40.731235,
+      "lon": -73.997102,
+      "recipe": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/models/us-nyc-washington-square-arch.json",
+      "path": "models/us-nyc-washington-square-arch.json"
     }
   ]
 }
