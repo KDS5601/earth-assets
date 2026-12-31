@@ -1,0 +1,121 @@
+{
+  "id": "ground-1307312350-1060028980-400000",
+  "kind": "terrain",
+  "version": 1,
+  "unit": "m",
+  "title": "뉴욕 워싱턴 스퀘어와 5번가 남단 지형",
+  "lat": 40.731235,
+  "lon": -73.997102,
+  "km": 0.4,
+  "grid": "etopo-60s",
+  "source": "NOAA ETOPO 2022 ice surface, 60 arc seconds. Interpolated base ground. USGS 3DEP EPQS, raster 31286 (1 m), at the arch and the NYC centerline. AcquisitionDate 2014-03-01, midnight UTC used for date only. NAVD88 to EGM2008 via GEOID18, NAD83(2011) to ITRF2014 at epoch 2010.0, NGA EGM08 2.5 arcmin (PROJ). Estimated transformation and location uncertainty included. Radii blend smoothly back to the regional grid. No survey claim.",
+  "sourceUrl": "https://doi.org/10.25921/fd45-gt74",
+  "license": "NOAA ETOPO 2022, USGS 3DEP, NOAA NGS GEOID18 and NGA EGM2008 public data. Centerline locations from the City of New York under NYC Open Data Terms of Use. Not for legal use.",
+  "title_en": "Washington Square and lower Fifth Avenue ground",
+  "corrections": [
+    {
+      "key": "arch-landing",
+      "center": [
+        0,
+        0
+      ],
+      "radiusM": 72,
+      "uncertaintyM": 1,
+      "method": "dem",
+      "elevationM": 8.09,
+      "sourceUrl": "https://epqs.nationalmap.gov/v1/json?x=-73.997102&y=40.731235&units=Meters&wkid=4326&includeDate=true",
+      "observedAt": "2014-03-01T00:00:00Z"
+    },
+    {
+      "key": "square-north",
+      "center": [
+        10.674,
+        20.22
+      ],
+      "radiusM": 72,
+      "uncertaintyM": 1,
+      "method": "dem",
+      "elevationM": 7.74,
+      "sourceUrl": "https://epqs.nationalmap.gov/v1/json?x=-73.99697565&y=40.73141708&units=Meters&wkid=4326&includeDate=true",
+      "observedAt": "2014-03-01T00:00:00Z"
+    },
+    {
+      "key": "south-third",
+      "center": [
+        20.106,
+        36.782
+      ],
+      "radiusM": 72,
+      "uncertaintyM": 1,
+      "method": "dem",
+      "elevationM": 7.83,
+      "sourceUrl": "https://epqs.nationalmap.gov/v1/json?x=-73.99686399&y=40.73156622&units=Meters&wkid=4326&includeDate=true",
+      "observedAt": "2014-03-01T00:00:00Z"
+    },
+    {
+      "key": "south-two-thirds",
+      "center": [
+        29.539,
+        53.343
+      ],
+      "radiusM": 72,
+      "uncertaintyM": 1,
+      "method": "dem",
+      "elevationM": 8.02,
+      "sourceUrl": "https://epqs.nationalmap.gov/v1/json?x=-73.99675232&y=40.73171536&units=Meters&wkid=4326&includeDate=true",
+      "observedAt": "2014-03-01T00:00:00Z"
+    },
+    {
+      "key": "washington-mews",
+      "center": [
+        38.972,
+        69.905
+      ],
+      "radiusM": 72,
+      "uncertaintyM": 1,
+      "method": "dem",
+      "elevationM": 8.06,
+      "sourceUrl": "https://epqs.nationalmap.gov/v1/json?x=-73.99664066&y=40.73186450&units=Meters&wkid=4326&includeDate=true",
+      "observedAt": "2014-03-01T00:00:00Z"
+    },
+    {
+      "key": "north-third",
+      "center": [
+        47.053,
+        84.589
+      ],
+      "radiusM": 72,
+      "uncertaintyM": 1,
+      "method": "dem",
+      "elevationM": 7.87,
+      "sourceUrl": "https://epqs.nationalmap.gov/v1/json?x=-73.99654499&y=40.73199673&units=Meters&wkid=4326&includeDate=true",
+      "observedAt": "2014-03-01T00:00:00Z"
+    },
+    {
+      "key": "north-two-thirds",
+      "center": [
+        55.134,
+        99.273
+      ],
+      "radiusM": 72,
+      "uncertaintyM": 1,
+      "method": "dem",
+      "elevationM": 7.64,
+      "sourceUrl": "https://epqs.nationalmap.gov/v1/json?x=-73.99644933&y=40.73212896&units=Meters&wkid=4326&includeDate=true",
+      "observedAt": "2014-03-01T00:00:00Z"
+    },
+    {
+      "key": "eighth-street",
+      "center": [
+        63.216,
+        113.957
+      ],
+      "radiusM": 72,
+      "uncertaintyM": 1,
+      "method": "dem",
+      "elevationM": 7.72,
+      "sourceUrl": "https://epqs.nationalmap.gov/v1/json?x=-73.99635366&y=40.73226119&units=Meters&wkid=4326&includeDate=true",
+      "observedAt": "2014-03-01T00:00:00Z"
+    }
+  ]
+}

@@ -1,0 +1,136 @@
+{
+  "id": "ground-1251148980-3090391900-620000",
+  "kind": "terrain",
+  "version": 1,
+  "unit": "m",
+  "title": "부산 초량 차이나타운 · 중앙대로195번길 입구 지형",
+  "lat": 35.114898,
+  "lon": 129.03919,
+  "km": 0.62,
+  "grid": "etopo-60s",
+  "source": "NOAA ETOPO 2022 ice surface, 60 arc seconds. Interpolated base ground. Copernicus DEM GLO-30 2021 N35 E129 DSM (EGM2008). Theil-Sen trend along the road, 9 native grid samples within 23 m cross-track and -32 to 105 m along the inland axis. Fitted slope 0.0794 m/m. Seven correlated profile estimates, not independent measurements. STAC item datetime (2021-04-22) for the composite, not a street survey date. Possible roof and vegetation bias. 205 m blend radius for the difference from coarse ETOPO. Crossfall unresolved, model uses along-axis component only. Treat the visible raised crossing as a single level surface over the first 5 m. The two ends share the fitted midpoint elevation with a level tangent, within 0.2 m of the trend. This is a local modelling assumption from the linked gateway view, not a measured gradient.",
+  "sourceUrl": "https://doi.org/10.25921/fd45-gt74",
+  "license": "NOAA ETOPO 2022, free use and redistribution. Not for legal use. Contains modified Copernicus DEM data (2021). © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA. All rights reserved. https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model © OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright",
+  "title_en": "Choryang Chinatown entrance grade, Busan",
+  "corrections": [
+    {
+      "key": "arterial-junction",
+      "center": [
+        17.439,
+        -7.511
+      ],
+      "radiusM": 205,
+      "uncertaintyM": 6,
+      "method": "dem",
+      "elevationM": 2.94,
+      "sourceUrl": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N35_00_E129_00_DEM/Copernicus_DSM_COG_10_N35_00_E129_00_DEM.tif",
+      "observedAt": "2021-04-22T00:00:00Z",
+      "slope": [
+        -0.07296,
+        0.03127
+      ]
+    },
+    {
+      "key": "chinatown-gate",
+      "center": [
+        0,
+        0
+      ],
+      "radiusM": 205,
+      "uncertaintyM": 6,
+      "method": "dem",
+      "elevationM": 4.65,
+      "sourceUrl": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N35_00_E129_00_DEM/Copernicus_DSM_COG_10_N35_00_E129_00_DEM.tif",
+      "observedAt": "2021-04-22T00:00:00Z",
+      "slope": [
+        0,
+        0
+      ]
+    },
+    {
+      "key": "threshold-inland-edge",
+      "center": [
+        -4.596,
+        1.972
+      ],
+      "radiusM": 205,
+      "uncertaintyM": 6,
+      "method": "dem",
+      "elevationM": 4.65,
+      "sourceUrl": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N35_00_E129_00_DEM/Copernicus_DSM_COG_10_N35_00_E129_00_DEM.tif",
+      "observedAt": "2021-04-22T00:00:00Z",
+      "slope": [
+        0,
+        0
+      ]
+    },
+    {
+      "key": "lower-link",
+      "center": [
+        -18.742,
+        8.026
+      ],
+      "radiusM": 205,
+      "uncertaintyM": 6,
+      "method": "dem",
+      "elevationM": 6.07,
+      "sourceUrl": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N35_00_E129_00_DEM/Copernicus_DSM_COG_10_N35_00_E129_00_DEM.tif",
+      "observedAt": "2021-04-22T00:00:00Z",
+      "slope": [
+        -0.07296,
+        0.03127
+      ]
+    },
+    {
+      "key": "daeyeong-junction",
+      "center": [
+        -37.485,
+        16.053
+      ],
+      "radiusM": 205,
+      "uncertaintyM": 6,
+      "method": "dem",
+      "elevationM": 7.69,
+      "sourceUrl": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N35_00_E129_00_DEM/Copernicus_DSM_COG_10_N35_00_E129_00_DEM.tif",
+      "observedAt": "2021-04-22T00:00:00Z",
+      "slope": [
+        -0.07296,
+        0.03127
+      ]
+    },
+    {
+      "key": "upper-link",
+      "center": [
+        -58.347,
+        25.001
+      ],
+      "radiusM": 205,
+      "uncertaintyM": 6,
+      "method": "dem",
+      "elevationM": 9.49,
+      "sourceUrl": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N35_00_E129_00_DEM/Copernicus_DSM_COG_10_N35_00_E129_00_DEM.tif",
+      "observedAt": "2021-04-22T00:00:00Z",
+      "slope": [
+        -0.07296,
+        0.03127
+      ]
+    },
+    {
+      "key": "west-crossing",
+      "center": [
+        -79.209,
+        33.949
+      ],
+      "radiusM": 205,
+      "uncertaintyM": 6,
+      "method": "dem",
+      "elevationM": 11.29,
+      "sourceUrl": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N35_00_E129_00_DEM/Copernicus_DSM_COG_10_N35_00_E129_00_DEM.tif",
+      "observedAt": "2021-04-22T00:00:00Z",
+      "slope": [
+        -0.07296,
+        0.03127
+      ]
+    }
+  ]
+}

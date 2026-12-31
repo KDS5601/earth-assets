@@ -1,0 +1,51 @@
+{
+  "id": "us-nyc-fifth-avenue-washington-square-road",
+  "title": "뉴욕 5번가 남단 · 워싱턴 스퀘어 노스에서 8번가까지",
+  "title_en": "Fifth Avenue, Washington Square North to East 8th Street",
+  "kind": "road",
+  "lat": 40.731235,
+  "lon": -73.997102,
+  "unit": "m",
+  "version": 1,
+  "width": 12.192,
+  "points": [
+    [
+      10.674,
+      20.22,
+      -0.35
+    ],
+    [
+      20.106,
+      36.782,
+      -0.26
+    ],
+    [
+      29.539,
+      53.343,
+      -0.07
+    ],
+    [
+      38.972,
+      69.905,
+      -0.03
+    ],
+    [
+      47.053,
+      84.589,
+      -0.22
+    ],
+    [
+      55.134,
+      99.273,
+      -0.45
+    ],
+    [
+      63.216,
+      113.957,
+      -0.37
+    ]
+  ],
+  "source": "NYC Open Data Centerline, physical IDs 2021, 2020, streetwidth 40 ft (12.192 m). Washington Square North to East 8th Street via Washington Mews. Densified each segment in thirds, ordered northbound as geometry only. NYC DOT street pavement records for these two blocks corroborate the alignment. USGS 3DEP EPQS 1 m heights converted to EGM2008 relative to arch ground, estimated ±1 m. No markings or traffic inference.",
+  "sourceUrl": "https://data.cityofnewyork.us/d/inkn-q76z",
+  "license": "City of New York, NYC Open Data Terms of Use. USGS 3DEP public domain. Derived road geometry only."
+}
