@@ -366,7 +366,7 @@
       "path": "models/cn-qd-taidong-4th-rd-road.json"
     },
     {
-      "version": 1,
+      "version": 2,
       "id": "kr-seoul-gyeongbokgung-geunjeongjeon",
       "kind": "building",
       "title": "경복궁 근정전(국보) 외장·상하월대 및 공개 내부 어좌·닫집",
@@ -378,7 +378,7 @@
       "path": "models/kr-seoul-gyeongbokgung-geunjeongjeon.json"
     },
     {
-      "version": 1,
+      "version": 2,
       "id": "kr-seoul-gyeongbokgung-gyeonghoeru",
       "kind": "building",
       "title": "경복궁 경회루(국보) 누각·방지 석축·돌난간 및 동측 중앙석교",
@@ -390,7 +390,7 @@
       "path": "models/kr-seoul-gyeongbokgung-gyeonghoeru.json"
     },
     {
-      "version": 1,
+      "version": 2,
       "id": "kr-seoul-gyeongbokgung-geunjeongmun",
       "kind": "building",
       "title": "경복궁 근정문(보물)·남행각·조정 어도 및 품계석",
@@ -402,7 +402,7 @@
       "path": "models/kr-seoul-gyeongbokgung-geunjeongmun.json"
     },
     {
-      "version": 1,
+      "version": 2,
       "id": "kr-seoul-gyeongbokgung-sajeongjeon",
       "kind": "building",
       "title": "경복궁 사정전(보물) 공개 내부 어좌·일월오봉도·공포 및 천장",
